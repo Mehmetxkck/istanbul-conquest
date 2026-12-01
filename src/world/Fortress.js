@@ -14,6 +14,12 @@ export default class Fortress {
         this.parts = [];
 
         this.create();
+        this.damageStage = 0;
+
+        this.damageGraphics =
+            this.scene.add.graphics();
+
+        this.damageGraphics.setDepth(323);
     }
 
     create() {
@@ -183,8 +189,112 @@ export default class Fortress {
             this.health - amount
         );
 
+        this.updateDamageVisuals();
+
         return this.health;
     }
+
+
+    updateDamageVisuals() {
+
+        const ratio = this.getPercentage();
+
+        let stage = 0;
+
+        if (ratio <= 0.75) stage = 1;
+
+        if (ratio <= 0.50) stage = 2;
+
+        if (ratio <= 0.25) stage = 3;
+
+        // Oluşan çatlaklar kendiliğinden kaybolmaz.
+        stage = Math.max(
+            stage,
+            this.damageStage
+        );
+
+        if (stage === this.damageStage) {
+            return;
+        }
+
+        this.damageStage = stage;
+
+        const g = this.damageGraphics;
+
+        g.clear();
+
+        const crackPositions = [
+            2, 7, 11,
+            4, 9, 12,
+            1, 5, 10
+        ];
+
+        for (let i = 0; i < stage * 3; i++) {
+
+            const p = toIso(
+                0,
+                crackPositions[i]
+            );
+
+            const x = p.x;
+
+            const y = p.y - 55;
+
+            g.lineStyle(
+                2 + stage * 0.4,
+                0x51483b,
+                0.9
+            );
+
+            g.beginPath();
+
+            g.moveTo(x, y);
+
+            g.lineTo(x - 5, y + 12);
+
+            g.lineTo(x + 3, y + 23);
+
+            g.lineTo(x - 6, y + 35);
+
+            g.lineTo(x - 2, y + 50);
+
+            g.strokePath();
+
+            // Yan çatlak
+            g.lineStyle(1.5, 0x51483b);
+
+            g.lineBetween(
+                x + 3, y + 23,
+                x + 12, y + 30
+            );
+
+            if (stage >= 2) {
+
+                g.fillStyle(
+                    0x4d4438,
+                    0.25
+                );
+
+                g.fillEllipse(
+                    x,
+                    p.y - 18,
+                    16,
+                    20
+                );
+            }
+
+            if (stage === 3) {
+
+                this.scene.effectsSystem?.smoke(
+
+                    x,
+                    p.y - 40,
+                    5
+                );
+            }
+        }
+    }
+
 
     getPercentage() {
 
@@ -193,8 +303,12 @@ export default class Fortress {
 
     destroy() {
 
-        this.parts.forEach(part => part.destroy());
+        this.parts.forEach(
+            part => part.destroy()
+        );
 
         this.parts = [];
+
+        this.damageGraphics?.destroy();
     }
 }

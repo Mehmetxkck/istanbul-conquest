@@ -44,19 +44,45 @@ export default class CombatSystem {
 
         soldier.playAttackAnimation();
 
+        const damage =
+            this.scene.armySystem
+                .getAttackDamage(soldier);
+
         if (soldier.type === "archer") {
 
-            this.fireArrow(soldier);
+            this.fireArrow(soldier, damage);
 
-        } else {
-
-            this.damageWall(soldier.damage);
+            return;
         }
+
+        const target = toIso(
+            0,
+            soldier.gridY
+        );
+
+        this.scene.effectsSystem.swordSlash(
+
+            soldier.container.x + 8,
+
+            soldier.container.y - 20
+        );
+
+        this.scene.effectsSystem.wallImpact(
+
+            target.x,
+
+            target.y - 15,
+
+            soldier.type === "cavalry" ? 1.5 : 1
+        );
+
+        this.damageWall(damage);
     }
 
-    fireArrow(soldier) {
+    fireArrow(soldier, damage) {
 
         const startX = soldier.container.x;
+
         const startY = soldier.container.y - 30;
 
         const target = toIso(
@@ -65,22 +91,28 @@ export default class CombatSystem {
         );
 
         const endX = target.x;
+
         const endY = target.y - 35;
 
         const arrow = this.scene.add.graphics();
 
         arrow.lineStyle(2, 0xd8bb80);
-        arrow.lineBetween(-7, 0, 7, 0);
+
+        arrow.lineBetween(
+            -9, 0,
+            9, 0
+        );
 
         arrow.fillStyle(0xd5d9db);
 
         arrow.fillTriangle(
-            7, -3,
-            13, 0,
-            7, 3
+            9, -3,
+            15, 0,
+            9, 3
         );
 
         arrow.setPosition(startX, startY);
+
         arrow.setDepth(1400);
 
         const progress = { value: 0 };
@@ -106,9 +138,12 @@ export default class CombatSystem {
                 ) - Math.sin(t * Math.PI) * 75;
 
                 arrow.setRotation(
+
                     Phaser.Math.Angle.Between(
-                        arrow.x, arrow.y,
-                        x, y
+                        arrow.x,
+                        arrow.y,
+                        x,
+                        y
                     )
                 );
 
@@ -121,7 +156,14 @@ export default class CombatSystem {
 
                 if (this.scene.finished) return;
 
-                this.damageWall(soldier.damage);
+                this.scene.effectsSystem.wallImpact(
+
+                    endX,
+                    endY,
+                    0.5
+                );
+
+                this.damageWall(damage);
             }
         });
     }

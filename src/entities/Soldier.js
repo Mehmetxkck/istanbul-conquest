@@ -23,6 +23,9 @@ export default class Soldier {
 
         this.attackTween = null;
 
+        this.groupSize = 1;
+        this.lastDustTime = 0;
+
         const stats = UNIT_TYPES[type];
 
         this.health = stats.health;
@@ -64,6 +67,29 @@ export default class Soldier {
         this.nameLabel.setVisible(false);
 
         this.container.add(this.nameLabel);
+
+        this.groupLabel = scene.add.text(
+
+            0,
+            this.type === "cavalry" ? -88 : -52,
+
+            "",
+
+            {
+                fontFamily: "Arial",
+                fontSize: "13px",
+                fontStyle: "bold",
+                color: "#f4d27b",
+                stroke: "#18251e",
+                strokeThickness: 4
+            }
+
+        ).setOrigin(0.5);
+
+        this.container.add(this.groupLabel);
+
+        this.groupLabel.setVisible(false);
+
 
         this.container.setScale(p.scale);
         this.container.setDepth(p.y);
@@ -308,6 +334,18 @@ export default class Soldier {
             this.gridY += dy / distance * step;
 
             this.walkTime += delta;
+            if (
+                this.walkTime - this.lastDustTime > 450
+            ) {
+
+                this.lastDustTime = this.walkTime;
+
+                this.scene.effectsSystem?.dust(
+
+                    this.container.x,
+                    this.container.y
+                );
+            }
 
             // Yürüme ve at hareketi
             const amplitude =
@@ -389,6 +427,17 @@ export default class Soldier {
 
         this.body.y = 0;
         this.body.rotation = 0;
+    }
+
+    updateGroupLabel() {
+
+        this.groupLabel.setText(
+            `×${this.groupSize}`
+        );
+
+        this.groupLabel.setVisible(
+            this.groupSize > 1
+        );
     }
 
 

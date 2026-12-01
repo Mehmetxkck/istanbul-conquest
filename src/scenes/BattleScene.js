@@ -18,6 +18,10 @@ import { toIso } from "../systems/Isometric.js";
 import CombatSystem from "../systems/CombatSystem.js";
 import BattleFlag from "../entities/BattleFlag.js";
 
+import ArmySystem from "../systems/ArmySystem.js";
+import SiegeSystem from "../systems/SiegeSystem.js";
+import EffectsSystem from "../systems/EffectsSystem.js";
+
 export default class BattleScene extends Phaser.Scene {
 
     constructor() {
@@ -72,6 +76,11 @@ export default class BattleScene extends Phaser.Scene {
         this.likeSystem = new LikeSystem(this);
 
         this.combatSystem = new CombatSystem(this);
+        this.armySystem = new ArmySystem(this);
+
+        this.effectsSystem = new EffectsSystem(this);
+
+        this.siegeSystem = new SiegeSystem(this);
 
         this.flags = [
             new BattleFlag(this, 7, 0),
@@ -90,6 +99,84 @@ export default class BattleScene extends Phaser.Scene {
 
         this.updateUI();
         this.updateLeaderboard();
+
+        if (import.meta.env.DEV) {
+
+            window.siegeTest = {
+
+                army: (type, amount) => {
+
+                    this.spawnUnits(
+                        type,
+                        amount,
+                        "TestOrdusu"
+                    );
+                },
+
+                likes: (amount) => {
+
+                    this.likeSystem.handleLikes(
+                        "TestIzleyicisi",
+                        amount
+                    );
+                },
+
+                damage: (amount) => {
+
+                    if (
+                        Number.isFinite(amount) &&
+                        amount > 0
+                    ) {
+
+                        this.combatSystem.damageWall(
+                            amount
+                        );
+                    }
+                },
+
+                stats: () => {
+
+                    console.table({
+
+                        janissary:
+                            this.unitCounts.janissary,
+
+                        archer:
+                            this.unitCounts.archer,
+
+                        cavalry:
+                            this.unitCounts.cavalry,
+
+                        totalArmy:
+                            this.armySystem.getTotalArmy(),
+
+                        activeArmy:
+                            this.armySystem.getActiveArmy(),
+
+                        visibleModels:
+                            this.soldiers.length,
+
+                        wallHealth:
+                            this.fortress.health,
+
+                        maxWallHealth:
+                            this.fortress.maxHealth,
+
+                        particles:
+                            this.effectsSystem.activeParticles,
+
+                        elapsed:
+                            this.siegeSystem.formatTime()
+                    });
+                }
+            };
+
+            this.events.once("shutdown", () => {
+
+                delete window.siegeTest;
+            });
+        }
+
     }
 
     update(time, delta) {
@@ -97,6 +184,8 @@ export default class BattleScene extends Phaser.Scene {
         if (!this.combatSystem) return;
 
         if (this.finished) return;
+
+        this.siegeSystem.update(time);
 
         this.combatSystem.update(time, delta);
 
@@ -332,13 +421,19 @@ export default class BattleScene extends Phaser.Scene {
             () => this.scene.restart()
         );
 
-        this.add.text(
-            360, 1240,
-            "Gün 4 • v0.4.0 • Test Modu",
+        this.siegeTimerText = this.add.text(
+
+            360,
+            1215,
+
+            "Kuşatma: 00:00:00 | Aktif asker: 0",
+
             {
-                fontSize: "13px",
-                color: "#89998c"
+                fontFamily: "Arial",
+                fontSize: "15px",
+                color: "#e6c47a"
             }
+
         ).setOrigin(0.5).setDepth(2000);
     }
 
@@ -467,6 +562,7 @@ export default class BattleScene extends Phaser.Scene {
 
 
 
+
     spawnUnits(type, amount, username) {
 
         if (this.finished) return;
@@ -475,23 +571,51 @@ export default class BattleScene extends Phaser.Scene {
             return;
         }
 
-        if (!Number.isSafeInteger(amount) || amount < 1) {
+        if (
+            !Number.isSafeInteger(amount) ||
+            amount < 1
+        ) {
             return;
         }
 
+        if (!Number.isSafeInteger(
+            this.unitCounts[type] + amount
+        )) {
+            return;
+        }
+
+        // Gerçek asker sayısı
         this.unitCounts[type] += amount;
 
         const tiles = this.getFormationTiles(type);
 
-        const capacity = Math.max(
+        const visualCount =
+            this.armySystem.getVisualCount(type);
+
+        const typeCapacity = Math.max(
+
             0,
+
+            this.armySystem.visualLimits[type]
+            - visualCount
+        );
+
+        const globalCapacity = Math.max(
+
+            0,
+
             GAME_CONFIG.MAX_VISIBLE_SOLDIERS
             - this.soldiers.length
         );
 
         const spawnCount = Math.min(
+
             amount,
-            capacity,
+
+            typeCapacity,
+
+            globalCapacity,
+
             tiles.length
         );
 
@@ -501,24 +625,27 @@ export default class BattleScene extends Phaser.Scene {
 
             this.occupiedTiles.add(tile.key);
 
-            // Askerin arka saftaki giriş noktası
-            const spawnX = 11.5;
-            const spawnY = tile.y;
-
             const soldier = new Soldier(
+
                 this,
-                spawnX,
-                spawnY,
+
+                11.5,
+
+                tile.y,
+
                 type,
+
                 username
             );
 
             this.soldiers.push(soldier);
 
-            // Askerler sırayla harekete geçer
-            const delay = i * 180;
-
             soldier.container.setVisible(false);
+
+            const delay =
+                this.armySystem.getSpawnDelay(
+                    tile.y
+                );
 
             this.time.delayedCall(delay, () => {
 
@@ -533,8 +660,16 @@ export default class BattleScene extends Phaser.Scene {
             });
         }
 
+        // Görsel modeller arasında
+        // gerçek asker sayısını paylaştır.
+        this.armySystem.rebalance(type);
+
+        // Büyük ordular için sur dengesini güncelle.
+        this.siegeSystem.updateDifficulty();
+
         this.updateUI();
     }
+
 
 
     fireCannon(damage) {
@@ -557,6 +692,11 @@ export default class BattleScene extends Phaser.Scene {
         );
 
         cannon.recoil();
+        this.effectsSystem.smoke(
+            start.x,
+            start.y,
+            10
+        );
 
         this.createExplosion(
             start.x,
@@ -592,6 +732,14 @@ export default class BattleScene extends Phaser.Scene {
                 if (this.finished) return;
 
                 this.fortress.takeDamage(damage);
+                this.effectsSystem.wallImpact(
+
+                    target.x,
+
+                    target.y - 35,
+
+                    4
+                );
 
                 this.createExplosion(
                     target.x,
@@ -703,9 +851,14 @@ export default class BattleScene extends Phaser.Scene {
 
         this.unitText.setText(
 
-            `Yeniçeri: ${this.unitCounts.janissary}`
-            + ` | Okçu: ${this.unitCounts.archer}`
-            + ` | Sipahi: ${this.unitCounts.cavalry}`
+            `Yeniçeri: ${this.unitCounts.janissary.toLocaleString("tr-TR")
+            }`
+
+            + ` | Okçu: ${this.unitCounts.archer.toLocaleString("tr-TR")
+            }`
+
+            + ` | Sipahi: ${this.unitCounts.cavalry.toLocaleString("tr-TR")
+            }`
         );
 
         const percentage =
