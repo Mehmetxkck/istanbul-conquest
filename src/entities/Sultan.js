@@ -14,6 +14,7 @@ export default class Sultan {
         );
 
         const g = scene.add.graphics();
+        this.body = g;
 
         // Gölge
         g.fillStyle(0x000000, 0.3);
@@ -104,6 +105,14 @@ export default class Sultan {
         ]);
 
         this.container.setDepth(p.y + 1);
+    }
+    update(time) {
+
+        this.body.y =
+            Math.sin(time / 500) * 1.5;
+
+        this.body.rotation =
+            Math.sin(time / 800) * 0.012;
     }
 
     setLeader(username) {

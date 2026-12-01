@@ -13,6 +13,16 @@ export default class Soldier {
         this.gridX = x;
         this.gridY = y;
 
+        this.state = "idle";
+
+        this.targetX = x;
+        this.targetY = y;
+
+        this.nextAttack = 0;
+        this.walkTime = 0;
+
+        this.attackTween = null;
+
         const stats = UNIT_TYPES[type];
 
         this.health = stats.health;
@@ -26,6 +36,7 @@ export default class Soldier {
         );
 
         const g = scene.add.graphics();
+        this.body = g;
 
         if (type === "cavalry") {
 
@@ -251,6 +262,135 @@ export default class Soldier {
             16, -74
         );
     }
+
+    startMovement(targetX, targetY) {
+
+        this.targetX = targetX;
+        this.targetY = targetY;
+
+        this.state = "walking";
+    }
+
+    updateMovement(delta) {
+
+        if (this.state !== "walking") {
+            return;
+        }
+
+        const dx = this.targetX - this.gridX;
+        const dy = this.targetY - this.gridY;
+
+        const distance = Math.hypot(dx, dy);
+
+        const movementSpeed = this.speed / 30;
+
+        const step = movementSpeed *
+            Math.min(delta, 50) / 1000;
+
+        if (distance <= step) {
+
+            this.gridX = this.targetX;
+            this.gridY = this.targetY;
+
+            this.state = "attacking";
+
+            this.body.y = 0;
+            this.body.rotation = 0;
+
+            this.nextAttack =
+                this.scene.time.now
+                + 500
+                + Math.random() * 1000;
+
+        } else {
+
+            this.gridX += dx / distance * step;
+            this.gridY += dy / distance * step;
+
+            this.walkTime += delta;
+
+            // Yürüme ve at hareketi
+            const amplitude =
+                this.type === "cavalry" ? 3 : 2;
+
+            this.body.y =
+                -Math.abs(
+                    Math.sin(this.walkTime / 85)
+                ) * amplitude;
+
+            this.body.rotation =
+                Math.sin(this.walkTime / 130)
+                * 0.025;
+        }
+
+        const p = toIso(
+            this.gridX,
+            this.gridY
+        );
+
+        this.container.setPosition(
+            p.x, p.y
+        );
+
+        this.container.setScale(p.scale);
+
+        this.container.setDepth(p.y);
+    }
+
+    playAttackAnimation() {
+
+        if (this.attackTween) {
+            this.attackTween.stop();
+        }
+
+        this.body.y = 0;
+        this.body.rotation = 0;
+
+        if (this.type === "archer") {
+
+            this.attackTween =
+                this.scene.tweens.add({
+
+                    targets: this.body,
+
+                    rotation: -0.08,
+
+                    duration: 180,
+
+                    yoyo: true
+                });
+
+        } else {
+
+            this.attackTween =
+                this.scene.tweens.add({
+
+                    targets: this.body,
+
+                    y: -5,
+
+                    rotation: 0.10,
+
+                    duration: 150,
+
+                    yoyo: true
+                });
+        }
+    }
+
+    stopMovement() {
+
+        this.state = "idle";
+
+        if (this.attackTween) {
+
+            this.attackTween.stop();
+        }
+
+        this.body.y = 0;
+        this.body.rotation = 0;
+    }
+
 
     destroy() {
 

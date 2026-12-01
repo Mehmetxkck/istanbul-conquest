@@ -15,6 +15,9 @@ import Leaderboard from "../systems/Leaderboard.js";
 import { GAME_CONFIG } from "../config/GameConfig.js";
 import { toIso } from "../systems/Isometric.js";
 
+import CombatSystem from "../systems/CombatSystem.js";
+import BattleFlag from "../entities/BattleFlag.js";
+
 export default class BattleScene extends Phaser.Scene {
 
     constructor() {
@@ -68,6 +71,15 @@ export default class BattleScene extends Phaser.Scene {
         this.giftSystem = new GiftSystem(this);
         this.likeSystem = new LikeSystem(this);
 
+        this.combatSystem = new CombatSystem(this);
+
+        this.flags = [
+            new BattleFlag(this, 7, 0),
+            new BattleFlag(this, 7, 13),
+            new BattleFlag(this, 12, 0),
+            new BattleFlag(this, 12, 13)
+        ];
+
         this.createUI();
 
         this.spawnUnits(
@@ -78,6 +90,22 @@ export default class BattleScene extends Phaser.Scene {
 
         this.updateUI();
         this.updateLeaderboard();
+    }
+
+    update(time, delta) {
+
+        if (!this.combatSystem) return;
+
+        if (this.finished) return;
+
+        this.combatSystem.update(time, delta);
+
+        this.sultan.update(time);
+
+        this.flags.forEach(flag => {
+
+            flag.update(time);
+        });
     }
 
     createUI() {
@@ -306,7 +334,7 @@ export default class BattleScene extends Phaser.Scene {
 
         this.add.text(
             360, 1240,
-            "Gün 3 • v0.3.0 • Test Modu",
+            "Gün 4 • v0.4.0 • Test Modu",
             {
                 fontSize: "13px",
                 color: "#89998c"
@@ -393,17 +421,28 @@ export default class BattleScene extends Phaser.Scene {
         );
     }
 
+
     getFormationTiles(type) {
 
         const rows = {
-            janissary: [3, 4, 5, 6, 7],
-            archer: [8, 9, 10],
-            cavalry: [11]
+
+            janissary: [
+                1.5, 2.5, 3.5, 4.5, 5.5
+            ],
+
+            archer: [
+                7, 8, 9
+            ],
+
+            cavalry: [
+                6
+            ]
         };
 
         const columns = [
-            6, 7, 5, 8, 4, 9,
-            3, 10, 2, 11, 1, 12
+            6, 7, 5, 8,
+            4, 9, 3, 10,
+            2, 11, 1, 12
         ];
 
         const tiles = [];
@@ -425,6 +464,8 @@ export default class BattleScene extends Phaser.Scene {
 
         return tiles;
     }
+
+
 
     spawnUnits(type, amount, username) {
 
@@ -460,19 +501,41 @@ export default class BattleScene extends Phaser.Scene {
 
             this.occupiedTiles.add(tile.key);
 
+            // Askerin arka saftaki giriş noktası
+            const spawnX = 11.5;
+            const spawnY = tile.y;
+
             const soldier = new Soldier(
                 this,
-                tile.x,
-                tile.y,
+                spawnX,
+                spawnY,
                 type,
                 username
             );
 
             this.soldiers.push(soldier);
+
+            // Askerler sırayla harekete geçer
+            const delay = i * 180;
+
+            soldier.container.setVisible(false);
+
+            this.time.delayedCall(delay, () => {
+
+                if (this.finished) return;
+
+                soldier.container.setVisible(true);
+
+                soldier.startMovement(
+                    tile.x,
+                    tile.y
+                );
+            });
         }
 
         this.updateUI();
     }
+
 
     fireCannon(damage) {
 
@@ -718,6 +781,11 @@ export default class BattleScene extends Phaser.Scene {
     finishSiege() {
 
         this.finished = true;
+
+        this.soldiers.forEach(soldier => {
+
+            soldier.stopMovement();
+        });
 
         this.fortress.destroy();
 
