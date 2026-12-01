@@ -1,26 +1,24 @@
 
 import Phaser from "phaser";
 
-import Soldier from "../entities/Soldier.js";
-import Sultan from "../entities/Sultan.js";
-import Cannon from "../entities/Cannon.js";
+import { GAME_CONFIG } from "../config/GameConfig.js";
 
 import Terrain from "../world/Terrain.js";
 import Fortress from "../world/Fortress.js";
 
-import GiftSystem from "../systems/GiftSystem.js";
-import LikeSystem from "../systems/LikeSystem.js";
-import Leaderboard from "../systems/Leaderboard.js";
-
-import { GAME_CONFIG } from "../config/GameConfig.js";
-import { toIso } from "../systems/Isometric.js";
-
-import CombatSystem from "../systems/CombatSystem.js";
+import Sultan from "../entities/Sultan.js";
+import Cannon from "../entities/Cannon.js";
 import BattleFlag from "../entities/BattleFlag.js";
 
 import ArmySystem from "../systems/ArmySystem.js";
-import SiegeSystem from "../systems/SiegeSystem.js";
+import GiftSystem from "../systems/GiftSystem.js";
+import LikeSystem from "../systems/LikeSystem.js";
+import Leaderboard from "../systems/Leaderboard.js";
+import CombatSystem from "../systems/CombatSystem.js";
 import EffectsSystem from "../systems/EffectsSystem.js";
+import SiegeSystem from "../systems/SiegeSystem.js";
+
+import { toIso } from "../systems/Isometric.js";
 
 export default class BattleScene extends Phaser.Scene {
 
@@ -40,9 +38,11 @@ export default class BattleScene extends Phaser.Scene {
         };
 
         this.occupiedTiles = new Set();
+
         this.joinedPlayers = new Set();
 
         this.finished = false;
+
         this.currentLeader = null;
 
         this.testUsers = [
@@ -57,37 +57,46 @@ export default class BattleScene extends Phaser.Scene {
         this.leaderboard = new Leaderboard();
 
         this.terrain = new Terrain(this);
+
         this.fortress = new Fortress(this);
 
-        // Fatih ordunun arkasında
         this.sultan = new Sultan(
-            this, 13, 6.5
+            this,
+            13,
+            6.5
         );
 
-        // İki fiziksel top
         this.cannons = [
+
             new Cannon(this, 12, 2),
+
             new Cannon(this, 12, 11)
         ];
 
         this.cannonIndex = 0;
 
-        this.giftSystem = new GiftSystem(this);
-        this.likeSystem = new LikeSystem(this);
+        this.flags = [
 
-        this.combatSystem = new CombatSystem(this);
+            new BattleFlag(this, 7, 0),
+
+            new BattleFlag(this, 7, 13),
+
+            new BattleFlag(this, 12, 0),
+
+            new BattleFlag(this, 12, 13)
+        ];
+
         this.armySystem = new ArmySystem(this);
 
         this.effectsSystem = new EffectsSystem(this);
 
-        this.siegeSystem = new SiegeSystem(this);
+        this.giftSystem = new GiftSystem(this);
 
-        this.flags = [
-            new BattleFlag(this, 7, 0),
-            new BattleFlag(this, 7, 13),
-            new BattleFlag(this, 12, 0),
-            new BattleFlag(this, 12, 13)
-        ];
+        this.likeSystem = new LikeSystem(this);
+
+        this.combatSystem = new CombatSystem(this);
+
+        this.siegeSystem = new SiegeSystem(this);
 
         this.createUI();
 
@@ -98,85 +107,10 @@ export default class BattleScene extends Phaser.Scene {
         );
 
         this.updateUI();
+
         this.updateLeaderboard();
 
-        if (import.meta.env.DEV) {
-
-            window.siegeTest = {
-
-                army: (type, amount) => {
-
-                    this.spawnUnits(
-                        type,
-                        amount,
-                        "TestOrdusu"
-                    );
-                },
-
-                likes: (amount) => {
-
-                    this.likeSystem.handleLikes(
-                        "TestIzleyicisi",
-                        amount
-                    );
-                },
-
-                damage: (amount) => {
-
-                    if (
-                        Number.isFinite(amount) &&
-                        amount > 0
-                    ) {
-
-                        this.combatSystem.damageWall(
-                            amount
-                        );
-                    }
-                },
-
-                stats: () => {
-
-                    console.table({
-
-                        janissary:
-                            this.unitCounts.janissary,
-
-                        archer:
-                            this.unitCounts.archer,
-
-                        cavalry:
-                            this.unitCounts.cavalry,
-
-                        totalArmy:
-                            this.armySystem.getTotalArmy(),
-
-                        activeArmy:
-                            this.armySystem.getActiveArmy(),
-
-                        visibleModels:
-                            this.soldiers.length,
-
-                        wallHealth:
-                            this.fortress.health,
-
-                        maxWallHealth:
-                            this.fortress.maxHealth,
-
-                        particles:
-                            this.effectsSystem.activeParticles,
-
-                        elapsed:
-                            this.siegeSystem.formatTime()
-                    });
-                }
-            };
-
-            this.events.once("shutdown", () => {
-
-                delete window.siegeTest;
-            });
-        }
-
+        this.createDebugTools();
     }
 
     update(time, delta) {
@@ -184,6 +118,8 @@ export default class BattleScene extends Phaser.Scene {
         if (!this.combatSystem) return;
 
         if (this.finished) return;
+
+        this.armySystem.update(time);
 
         this.siegeSystem.update(time);
 
@@ -197,301 +133,461 @@ export default class BattleScene extends Phaser.Scene {
         });
     }
 
+    createText(x, y, text, size = 18, color = "#ffffff") {
+
+        return this.add.text(
+
+            x,
+            y,
+            text,
+
+            {
+                fontFamily: "Arial",
+                fontSize: `${size}px`,
+                fontStyle: "bold",
+                color,
+                stroke: "#17251b",
+                strokeThickness: 3
+            }
+
+        ).setOrigin(0.5).setDepth(2000);
+    }
+
     createUI() {
 
-        const gold = "#e6c47a";
+        this.add.rectangle(
 
-        this.add.text(
+            360, 102,
+
+            720, 204,
+
+            0x18251e
+
+        ).setDepth(1900);
+
+        this.add.rectangle(
+
+            360, 1010,
+
+            720, 540,
+
+            0x18251e
+
+        ).setDepth(1900);
+
+        this.createText(
+
             360, 32,
+
             "İSTANBUL'UN FETHİ",
-            {
-                fontFamily: "Georgia",
-                fontSize: "34px",
-                fontStyle: "bold",
-                color: gold
-            }
-        ).setOrigin(0.5).setDepth(2000);
 
-        this.add.text(
+            32,
+
+            "#f1ce79"
+        );
+
+        this.createText(
+
             360, 70,
-            "1453 • CANLI KUŞATMA",
-            {
-                fontFamily: "Georgia",
-                fontSize: "16px",
-                color: "#b9b7a6"
-            }
-        ).setOrigin(0.5).setDepth(2000);
 
-        const panel = this.add.graphics();
+            "1453 • TIKTOK LIVE",
 
-        panel.fillStyle(0x29352a);
+            19,
 
-        panel.fillRoundedRect(
-            30, 95, 660, 70, 8
+            "#d5c6a1"
         );
 
-        panel.lineStyle(2, 0x9d8146);
+        this.add.rectangle(
 
-        panel.strokeRoundedRect(
-            30, 95, 660, 70, 8
+            360, 119,
+
+            660, 54,
+
+            0x304333
+
+        ).setStrokeStyle(
+
+            2, 0xa58a50
+
+        ).setDepth(1950);
+
+        this.leaderText = this.createText(
+
+            360, 119,
+
+            "♛ FATİH: Henüz belirlenmedi",
+
+            19,
+
+            "#f4d27b"
         );
 
-        panel.setDepth(2000);
+        this.wallText = this.createText(
 
-        this.add.text(
-            360, 113,
-            "♛ FATİH SULTAN MEHMET ♛",
-            {
-                fontFamily: "Georgia",
-                fontSize: "16px",
-                color: gold
-            }
-        ).setOrigin(0.5).setDepth(2001);
+            360, 164,
 
-        this.leaderText = this.add.text(
-            360, 143,
             "",
-            {
-                fontFamily: "Arial",
-                fontSize: "20px",
-                fontStyle: "bold",
-                color: "#ffffff"
-            }
-        ).setOrigin(0.5).setDepth(2001);
 
-        // Sur dayanıklılığı
-        this.wallText = this.add.text(
-            360, 182,
+            18
+        );
+
+        this.add.rectangle(
+
+            360, 190,
+
+            660, 14,
+
+            0x4c302c
+
+        ).setDepth(1950);
+
+        this.wallBar = this.add.rectangle(
+
+            30, 190,
+
+            660, 14,
+
+            0x61a65a
+
+        ).setOrigin(0, 0.5).setDepth(1960);
+
+        this.unitText = this.createText(
+
+            360, 758,
+
             "",
-            {
-                fontSize: "16px",
-                color: gold
-            }
-        ).setOrigin(0.5).setDepth(2000);
 
-        this.wallBar = this.add.graphics();
+            17,
 
-        this.wallBar.setDepth(2000);
+            "#f3e6c7"
+        );
 
-        // Asker sayaçları
-        this.unitText = this.add.text(
-            360, 750,
+        this.totalArmyText = this.createText(
+
+            360, 782,
+
             "",
-            {
-                fontFamily: "Arial",
-                fontSize: "19px",
-                color: "#ffffff"
-            }
-        ).setOrigin(0.5).setDepth(2000);
 
-        // Beğeni göstergesi
-        this.likeText = this.add.text(
-            360, 788,
+            14,
+
+            "#b9d5ae"
+        );
+
+        this.likeText = this.createText(
+
+            360, 809,
+
             "",
-            {
-                fontFamily: "Arial",
-                fontSize: "17px",
-                color: "#ff8195"
-            }
-        ).setOrigin(0.5).setDepth(2000);
 
-        this.likeBar = this.add.graphics();
+            16,
 
-        this.likeBar.setDepth(2000);
+            "#f3b6bd"
+        );
 
-        // Bildirimler
-        this.notificationText = this.add.text(
-            360, 835,
+        this.add.rectangle(
+
+            360, 828,
+
+            660, 8,
+
+            0x3c4940
+
+        ).setDepth(1950);
+
+        this.likeBar = this.add.rectangle(
+
+            30, 828,
+
+            660, 8,
+
+            0xd35d7b
+
+        ).setOrigin(0, 0.5).setDepth(1960);
+
+        this.notificationText = this.createText(
+
+            360, 851,
+
             "Kuşatma başladı!",
-            {
-                fontFamily: "Arial",
-                fontSize: "16px",
-                color: gold,
-                wordWrap: { width: 650 }
-            }
-        ).setOrigin(0.5).setDepth(2000);
 
-        // Liderlik tablosu
-        this.add.text(
-            360, 868,
+            16,
+
+            "#f1ce79"
+        );
+
+        this.createText(
+
+            360, 879,
+
             "EN BÜYÜK DESTEKÇİLER",
-            {
-                fontFamily: "Georgia",
-                fontSize: "19px",
-                color: gold
-            }
-        ).setOrigin(0.5).setDepth(2000);
+
+            17,
+
+            "#f1ce79"
+        );
 
         this.rankingText = this.add.text(
-            45, 888,
+
+            45, 894,
+
             "",
+
             {
                 fontFamily: "Arial",
                 fontSize: "15px",
-                color: "#e5e4da",
+                color: "#ffffff",
                 lineSpacing: 3
             }
+
         ).setDepth(2000);
 
-        this.testUserText = this.add.text(
-            360, 955,
-            "",
-            {
-                fontSize: "15px",
-                color: "#b9c4b7"
-            }
-        ).setOrigin(0.5).setDepth(2000);
+        this.testUserText = this.createText(
 
-        this.updateTestUser();
+            360, 963,
+
+            "",
+
+            15,
+
+            "#b9d5ae"
+        );
 
         this.createButton(
-            360, 985, 300,
-            "Test kullanıcısını değiştir",
-            0x3c4c3c,
+
+            180, 995, 320,
+
+            "KULLANICI DEĞİŞTİR",
+
+            0x405c45,
+
             () => {
 
                 this.testUserIndex =
-                    (this.testUserIndex + 1)
-                    % this.testUsers.length;
+
+                    (this.testUserIndex + 1) %
+                    this.testUsers.length;
 
                 this.updateTestUser();
             }
         );
 
         this.createButton(
-            180, 1030, 300,
+
+            540, 995, 320,
+
             "KATIL +1",
-            0x922e30,
+
+            0x405c45,
+
             () => {
 
                 this.joinCounter++;
 
                 this.handleJoin(
-                    `Izleyici_${this.joinCounter}`
+                    this.getTestUser() +
+                    "_" +
+                    this.joinCounter
                 );
             }
         );
 
         this.createButton(
-            540, 1030, 300,
-            "GÜL +5",
-            0x922e30,
+
+            180, 1040, 320,
+
+            "GÜL +5 YENİÇERİ",
+
+            0x9d383d,
+
             () => this.sendTestGift("rose")
         );
 
         this.createButton(
-            180, 1080, 300,
-            "DONUT - TOP",
-            0x76603b,
+
+            540, 1040, 320,
+
+            "DONUT • TOP",
+
+            0x86633c,
+
             () => this.sendTestGift("donut")
         );
 
         this.createButton(
-            540, 1080, 300,
-            "BEĞENİ +1",
-            0x963b58,
-            () => this.sendTestLikes(1)
-        );
 
-        this.createButton(
-            180, 1130, 300,
-            "BEĞENİ +10",
-            0x963b58,
-            () => this.sendTestLikes(10)
-        );
+            180, 1085, 320,
 
-        this.createButton(
-            540, 1130, 300,
             "PARFÜM +5 SİPAHİ",
-            0x315b48,
+
+            0x456e58,
+
             () => this.sendTestGift("perfume")
         );
 
         this.createButton(
-            180, 1180, 300,
-            "ŞAHİ TOPU",
-            0x76603b,
+
+            540, 1085, 320,
+
+            "ASLAN • TOP",
+
+            0x86633c,
+
+            () => this.sendTestGift("lion")
+        );
+
+        this.createButton(
+
+            180, 1130, 320,
+
+            "UNIVERSE • TOP",
+
+            0x72518b,
+
             () => this.sendTestGift("universe")
         );
 
         this.createButton(
-            540, 1180, 300,
+
+            540, 1130, 320,
+
+            "+10 BEĞENİ",
+
+            0xa44464,
+
+            () => this.sendTestLikes(10)
+        );
+
+        this.createButton(
+
+            180, 1175, 320,
+
+            "+100 BEĞENİ",
+
+            0xa44464,
+
+            () => this.sendTestLikes(100)
+        );
+
+        this.createButton(
+
+            540, 1175, 320,
+
             "SIFIRLA",
-            0x3c4c3c,
+
+            0x4d514d,
+
             () => this.scene.restart()
         );
 
-        this.siegeTimerText = this.add.text(
+        this.siegeTimerText = this.createText(
 
-            360,
-            1215,
+            360, 1215,
 
-            "Kuşatma: 00:00:00 | Aktif asker: 0",
+            "Kuşatma: 00:00:00",
 
-            {
-                fontFamily: "Arial",
-                fontSize: "15px",
-                color: "#e6c47a"
-            }
+            15,
 
-        ).setOrigin(0.5).setDepth(2000);
+            "#e6c47a"
+        );
+
+        this.createText(
+
+            360, 1250,
+
+            "Gün 6 • v0.6.0 • Test Modu",
+
+            13,
+
+            "#a4b0a0"
+        );
+
+        this.updateTestUser();
     }
 
     createButton(x, y, width, label, color, callback) {
 
-        const bg = this.add.rectangle(
-            x, y, width, 40, color
+        const button = this.add.rectangle(
+
+            x, y,
+
+            width, 37,
+
+            color
+
+        ).setDepth(2100);
+
+        button.setStrokeStyle(
+            1, 0xa8a08c, 0.5
         );
 
-        bg.setStrokeStyle(1, 0xa08b5b, 0.5);
-        bg.setDepth(2000);
-
-        bg.setInteractive({
+        button.setInteractive({
             useHandCursor: true
         });
 
-        this.add.text(
-            x, y, label,
-            {
-                fontFamily: "Arial",
-                fontSize: "15px",
-                fontStyle: "bold",
-                color: "#ffffff"
-            }
-        ).setOrigin(0.5).setDepth(2001);
+        const text = this.createText(
 
-        bg.on("pointerdown", callback);
+            x, y,
 
-        bg.on("pointerover", () => {
-            bg.setAlpha(0.8);
+            label,
+
+            15
+
+        ).setDepth(2101);
+
+        button.on("pointerover", () => {
+
+            button.setAlpha(0.8);
         });
 
-        bg.on("pointerout", () => {
-            bg.setAlpha(1);
+        button.on("pointerout", () => {
+
+            button.setAlpha(1);
         });
+
+        button.on("pointerdown", callback);
+
+        return {
+            button,
+            text
+        };
+    }
+
+    getTestUser() {
+
+        return this.testUsers[
+            this.testUserIndex
+        ];
     }
 
     updateTestUser() {
 
         this.testUserText.setText(
-            `Test izleyicisi: ${this.testUsers[this.testUserIndex]
-            }`
+
+            `Test kullanıcısı: @${this.getTestUser()}`
         );
     }
 
     sendTestGift(giftId) {
 
+        if (this.finished) return;
+
         this.giftSystem.handleGift(
-            this.testUsers[this.testUserIndex],
+
+            this.getTestUser(),
+
             giftId
         );
     }
 
-    sendTestLikes(count) {
+    sendTestLikes(amount) {
+
+        if (this.finished) return;
 
         this.likeSystem.handleLikes(
-            this.testUsers[this.testUserIndex],
-            count
+
+            this.getTestUser(),
+
+            amount
         );
     }
 
@@ -499,75 +595,41 @@ export default class BattleScene extends Phaser.Scene {
 
         if (this.finished) return;
 
-        if (this.joinedPlayers.has(username)) {
+        const name =
+            this.armySystem.normalizeUsername(
+                username
+            );
+
+        const key = name.toLowerCase();
+
+        if (this.joinedPlayers.has(key)) {
             return;
         }
 
-        this.joinedPlayers.add(username);
+        this.joinedPlayers.add(key);
 
         this.spawnUnits(
+
             "janissary",
+
             1,
-            username
+
+            name
         );
 
         this.showNotification(
-            `${username} orduya katıldı!`
+
+            `${name} orduya katıldı!`
         );
     }
-
-
-    getFormationTiles(type) {
-
-        const rows = {
-
-            janissary: [
-                1.5, 2.5, 3.5, 4.5, 5.5
-            ],
-
-            archer: [
-                7, 8, 9
-            ],
-
-            cavalry: [
-                6
-            ]
-        };
-
-        const columns = [
-            6, 7, 5, 8,
-            4, 9, 3, 10,
-            2, 11, 1, 12
-        ];
-
-        const tiles = [];
-
-        for (const x of rows[type]) {
-
-            for (const y of columns) {
-
-                const key = `${x},${y}`;
-
-                if (!this.occupiedTiles.has(key)) {
-
-                    tiles.push({
-                        x, y, key
-                    });
-                }
-            }
-        }
-
-        return tiles;
-    }
-
-
-
 
     spawnUnits(type, amount, username) {
 
         if (this.finished) return;
 
-        if (!Object.hasOwn(this.unitCounts, type)) {
+        if (!Object.hasOwn(
+            this.unitCounts, type
+        )) {
             return;
         }
 
@@ -578,152 +640,117 @@ export default class BattleScene extends Phaser.Scene {
             return;
         }
 
-        if (!Number.isSafeInteger(
-            this.unitCounts[type] + amount
-        )) {
+        const newCount =
+            this.unitCounts[type] + amount;
+
+        if (!Number.isSafeInteger(newCount)) {
             return;
         }
 
-        // Gerçek asker sayısı
-        this.unitCounts[type] += amount;
+        // Gerçek ordu sayısını artır.
+        this.unitCounts[type] = newCount;
 
-        const tiles = this.getFormationTiles(type);
+        // Yeni askerleri görsel giriş kuyruğuna al.
+        this.armySystem.enqueue(
 
-        const visualCount =
-            this.armySystem.getVisualCount(type);
-
-        const typeCapacity = Math.max(
-
-            0,
-
-            this.armySystem.visualLimits[type]
-            - visualCount
-        );
-
-        const globalCapacity = Math.max(
-
-            0,
-
-            GAME_CONFIG.MAX_VISIBLE_SOLDIERS
-            - this.soldiers.length
-        );
-
-        const spawnCount = Math.min(
+            type,
 
             amount,
 
-            typeCapacity,
-
-            globalCapacity,
-
-            tiles.length
+            username
         );
 
-        for (let i = 0; i < spawnCount; i++) {
-
-            const tile = tiles[i];
-
-            this.occupiedTiles.add(tile.key);
-
-            const soldier = new Soldier(
-
-                this,
-
-                11.5,
-
-                tile.y,
-
-                type,
-
-                username
-            );
-
-            this.soldiers.push(soldier);
-
-            soldier.container.setVisible(false);
-
-            const delay =
-                this.armySystem.getSpawnDelay(
-                    tile.y
-                );
-
-            this.time.delayedCall(delay, () => {
-
-                if (this.finished) return;
-
-                soldier.container.setVisible(true);
-
-                soldier.startMovement(
-                    tile.x,
-                    tile.y
-                );
-            });
-        }
-
-        // Görsel modeller arasında
-        // gerçek asker sayısını paylaştır.
         this.armySystem.rebalance(type);
 
-        // Büyük ordular için sur dengesini güncelle.
         this.siegeSystem.updateDifficulty();
 
         this.updateUI();
     }
-
-
 
     fireCannon(damage) {
 
         if (this.finished) return;
 
         const cannon = this.cannons[
-            this.cannonIndex
+
+            this.cannonIndex %
+            this.cannons.length
         ];
 
-        this.cannonIndex =
-            (this.cannonIndex + 1)
-            % this.cannons.length;
+        this.cannonIndex++;
 
-        const start = cannon.getMuzzlePosition();
+        const start =
+            cannon.getMuzzlePosition();
 
         const target = toIso(
+
             0,
+
             Phaser.Math.Between(1, 12)
         );
 
         cannon.recoil();
+
         this.effectsSystem.smoke(
+
             start.x,
+
             start.y,
+
             10
         );
 
-        this.createExplosion(
-            start.x,
-            start.y,
-            6
-        );
-
         const ball = this.add.circle(
-            start.x,
-            start.y,
-            7,
-            0x252525
-        );
 
-        ball.setDepth(1500);
+            start.x,
+
+            start.y,
+
+            7,
+
+            0x343434
+
+        ).setDepth(1500);
+
+        const progress = {
+            value: 0
+        };
 
         this.tweens.add({
 
-            targets: ball,
+            targets: progress,
 
-            x: target.x,
-            y: target.y - 35,
-
-            scaleX: 0.6,
-            scaleY: 0.6,
+            value: 1,
 
             duration: 650,
+
+            onUpdate: () => {
+
+                const t = progress.value;
+
+                const x = Phaser.Math.Linear(
+
+                    start.x,
+
+                    target.x,
+
+                    t
+                );
+
+                const y = Phaser.Math.Linear(
+
+                    start.y,
+
+                    target.y - 35,
+
+                    t
+
+                ) - Math.sin(t * Math.PI) * 100;
+
+                ball.setPosition(x, y);
+
+                ball.setScale(1 - t * 0.4);
+            },
 
             onComplete: () => {
 
@@ -731,7 +758,6 @@ export default class BattleScene extends Phaser.Scene {
 
                 if (this.finished) return;
 
-                this.fortress.takeDamage(damage);
                 this.effectsSystem.wallImpact(
 
                     target.x,
@@ -742,21 +768,24 @@ export default class BattleScene extends Phaser.Scene {
                 );
 
                 this.createExplosion(
+
                     target.x,
+
                     target.y - 35,
+
                     20
                 );
 
                 this.cameras.main.shake(
-                    180, 0.005
+
+                    180,
+
+                    0.004
                 );
 
-                this.updateUI();
-
-                if (this.fortress.health === 0) {
-
-                    this.finishSiege();
-                }
+                this.combatSystem.damageWall(
+                    damage
+                );
             }
         });
     }
@@ -764,176 +793,214 @@ export default class BattleScene extends Phaser.Scene {
     createExplosion(x, y, count = 18) {
 
         const colors = [
+
             0xf4cc65,
+
             0xe98a32,
+
             0xb84624,
+
             0x777777
         ];
 
         for (let i = 0; i < count; i++) {
 
-            const particle = this.add.circle(
-                x,
-                y,
-                Phaser.Math.Between(3, 9),
-                Phaser.Utils.Array.GetRandom(colors)
-            );
+            this.effectsSystem.particle(
 
-            particle.setDepth(1600);
+                x, y,
 
-            this.tweens.add({
+                {
+                    radius:
+                        Phaser.Math.Between(3, 9),
 
-                targets: particle,
+                    color:
+                        Phaser.Utils.Array.GetRandom(
+                            colors
+                        ),
 
-                x: x + Phaser.Math.Between(-55, 55),
-                y: y + Phaser.Math.Between(-65, 25),
+                    dx:
+                        Phaser.Math.Between(-55, 55),
 
-                alpha: 0,
+                    dy:
+                        Phaser.Math.Between(-65, 25),
 
-                scaleX: 0.2,
-                scaleY: 0.2,
-
-                duration: Phaser.Math.Between(
-                    300, 750
-                ),
-
-                onComplete: () => {
-                    particle.destroy();
+                    duration:
+                        Phaser.Math.Between(300, 750)
                 }
-            });
+            );
         }
     }
 
     updateLeaderboard() {
 
-        const leader = this.leaderboard.getLeader();
+        const leader =
+            this.leaderboard.getLeader();
 
-        if (!leader) {
+        if (leader) {
+
+            const username =
+                String(leader.username)
+                    .replace(/^@+/, "");
+
+            const coins =
+                Number(leader.coins ?? 0);
 
             this.leaderText.setText(
-                "Henüz destekçi yok"
+
+                `♛ FATİH: @${username} | ` +
+                `${coins.toLocaleString("tr-TR")} coin`
             );
 
-            this.rankingText.setText(
-                "İlk destekçi bekleniyor..."
-            );
+            if (
+                this.currentLeader !== username
+            ) {
 
-            return;
+                this.currentLeader = username;
+
+                this.sultan.setLeader(
+                    username
+                );
+            }
+
+        } else {
+
+            this.leaderText.setText(
+
+                "♛ FATİH: Henüz belirlenmedi"
+            );
         }
 
-        this.leaderText.setText(
-            `@${leader.username} • ${leader.coins} jeton`
-        );
+        const top =
+            this.leaderboard.getTop(3);
 
-        if (this.currentLeader !== leader.username) {
+        const ranking = top.map(
 
-            this.currentLeader = leader.username;
+            (player, index) => {
 
-            this.sultan.setLeader(
-                leader.username
-            );
-        }
+                const username =
+                    String(player.username)
+                        .replace(/^@+/, "");
+
+                return (
+
+                    `${index + 1}. @${username}` +
+
+                    ` — ${Number(
+                        player.coins ?? 0
+                    ).toLocaleString("tr-TR")} coin`
+                );
+            }
+
+        ).join("\n");
 
         this.rankingText.setText(
 
-            this.leaderboard.getTop(3)
-
-                .map((player, index) => {
-
-                    return `${index + 1}. @${player.username}`
-                        + ` — ${player.coins} jeton`;
-
-                }).join("\n")
+            ranking || "Henüz destekçi yok."
         );
     }
 
     updateUI() {
 
+        if (!this.unitText) return;
+
+        const jan =
+            this.armySystem.getVisualCount(
+                "janissary"
+            );
+
+        const arch =
+            this.armySystem.getVisualCount(
+                "archer"
+            );
+
+        const cav =
+            this.armySystem.getVisualCount(
+                "cavalry"
+            );
+
         this.unitText.setText(
 
-            `Yeniçeri: ${this.unitCounts.janissary.toLocaleString("tr-TR")
-            }`
+            `Yeniçeri: ${jan}/60` +
 
-            + ` | Okçu: ${this.unitCounts.archer.toLocaleString("tr-TR")
-            }`
+            ` | Okçu: ${arch}/36` +
 
-            + ` | Sipahi: ${this.unitCounts.cavalry.toLocaleString("tr-TR")
-            }`
+            ` | Sipahi: ${cav}/12`
         );
 
-        const percentage =
-            this.fortress.getPercentage();
+        this.totalArmyText.setText(
+
+            `Gerçek ordu: ${this.armySystem.getTotalArmy()
+                .toLocaleString("tr-TR")
+            }`
+
+            + ` | Gelen: ${this.armySystem.getTotalPending()
+                .toLocaleString("tr-TR")
+            }`
+        );
 
         this.wallText.setText(
 
-            `SUR: ${this.fortress.health.toLocaleString("tr-TR")}`
-            + ` / ${this.fortress.maxHealth.toLocaleString("tr-TR")}`
+            `SUR: ${this.fortress.health
+                .toLocaleString("tr-TR")
+            } / ${this.fortress.maxHealth
+                .toLocaleString("tr-TR")
+            }`
         );
 
-        this.wallBar.clear();
+        const ratio =
+            this.fortress.getPercentage();
 
-        this.wallBar.fillStyle(0x303a31);
+        this.wallBar.width =
+            660 * Math.max(0, ratio);
 
-        this.wallBar.fillRoundedRect(
-            40, 198, 640, 12, 6
-        );
+        if (ratio > 0.5) {
 
-        if (percentage > 0) {
-
-            this.wallBar.fillStyle(
-                percentage > 0.5
-                    ? 0xc6a458
-                    : 0xb83d35
+            this.wallBar.setFillStyle(
+                0x61a65a
             );
 
-            this.wallBar.fillRect(
-                40, 198,
-                640 * percentage, 12
+        } else if (ratio > 0.25) {
+
+            this.wallBar.setFillStyle(
+                0xd1a33e
+            );
+
+        } else {
+
+            this.wallBar.setFillStyle(
+                0xc94c42
             );
         }
-
-        // Beğeni bilgileri
-        const likes = this.likeSystem.totalLikes;
-
-        const remaining =
-            this.likeSystem.remainingLikes;
 
         this.likeText.setText(
 
-            `♥ ${likes.toLocaleString("tr-TR")} beğeni`
-            + ` | Sonraki okçu: ${remaining}/10`
+            `Beğeni: ${this.likeSystem.totalLikes
+                .toLocaleString("tr-TR")
+            }`
+
+            + ` | Sonraki okçu: ${this.likeSystem.remainingLikes
+            }/10`
         );
 
-        this.likeBar.clear();
+        this.likeBar.width =
 
-        this.likeBar.fillStyle(0x303a31);
-
-        this.likeBar.fillRoundedRect(
-            100, 803, 520, 12, 6
-        );
-
-        const progress =
-            this.likeSystem.getProgress();
-
-        if (progress > 0) {
-
-            this.likeBar.fillStyle(0xd84b62);
-
-            this.likeBar.fillRect(
-                100, 803,
-                520 * progress, 12
-            );
-        }
+            660 * this.likeSystem.getProgress();
     }
 
     showNotification(message) {
 
-        this.notificationText.setText(message);
+        this.notificationText?.setText(
+            message
+        );
     }
 
     finishSiege() {
 
+        if (this.finished) return;
+
         this.finished = true;
+
+        this.armySystem.clearPending();
 
         this.soldiers.forEach(soldier => {
 
@@ -942,21 +1009,195 @@ export default class BattleScene extends Phaser.Scene {
 
         this.fortress.destroy();
 
+        this.updateUI();
+
         this.showNotification(
-            "İSTANBUL FETHEDİLDİ!"
+
+            "İstanbul fethedildi!"
         );
 
-        this.add.text(
-            360, 450,
-            "FETİH TAMAMLANDI!",
-            {
-                fontFamily: "Georgia",
-                fontSize: "38px",
-                fontStyle: "bold",
-                color: "#f1cc70",
-                stroke: "#152219",
-                strokeThickness: 8
+        this.time.delayedCall(750, () => {
+
+            this.add.rectangle(
+
+                360, 470,
+
+                680, 160,
+
+                0x17251b,
+
+                0.92
+
+            ).setStrokeStyle(
+
+                3, 0xe6c47a
+
+            ).setDepth(3000);
+
+            this.createText(
+
+                360, 445,
+
+                "İSTANBUL FETHEDİLDİ!",
+
+                35,
+
+                "#f4d27b"
+
+            ).setDepth(3001);
+
+            this.createText(
+
+                360, 500,
+
+                this.currentLeader
+
+                    ? `Fatih: @${this.currentLeader}`
+
+                    : "Osmanlı ordusu zafere ulaştı!",
+
+                22
+
+            ).setDepth(3001);
+        });
+    }
+
+    createDebugTools() {
+
+        if (!import.meta.env.DEV) return;
+
+        window.siegeTest = {
+
+            army: (
+
+                type,
+
+                amount,
+
+                username = "TestOrdusu"
+
+            ) => {
+
+                this.spawnUnits(
+
+                    type,
+
+                    amount,
+
+                    username
+                );
+            },
+
+            join: username => {
+
+                this.handleJoin(username);
+            },
+
+            likes: (
+
+                amount,
+
+                username = "TestIzleyicisi"
+
+            ) => {
+
+                this.likeSystem.handleLikes(
+
+                    username,
+
+                    amount
+                );
+            },
+
+            gift: (giftId, username) => {
+
+                this.giftSystem.handleGift(
+
+                    username,
+
+                    giftId
+                );
+            },
+
+            damage: amount => {
+
+                if (
+                    Number.isFinite(amount) &&
+                    amount > 0
+                ) {
+
+                    this.combatSystem.damageWall(
+                        amount
+                    );
+                }
+            },
+
+            stats: () => {
+
+                console.table({
+
+                    realJanissary:
+                        this.unitCounts.janissary,
+
+                    realArcher:
+                        this.unitCounts.archer,
+
+                    realCavalry:
+                        this.unitCounts.cavalry,
+
+                    visualJanissary:
+                        this.armySystem
+                            .getVisualCount("janissary"),
+
+                    visualArcher:
+                        this.armySystem
+                            .getVisualCount("archer"),
+
+                    visualCavalry:
+                        this.armySystem
+                            .getVisualCount("cavalry"),
+
+                    totalArmy:
+                        this.armySystem.getTotalArmy(),
+
+                    visibleModels:
+                        this.soldiers.length,
+
+                    pending:
+                        this.armySystem.getTotalPending(),
+
+                    activeArmy:
+                        this.armySystem.getActiveArmy(),
+
+                    wallHealth:
+                        this.fortress.health,
+
+                    maxWallHealth:
+                        this.fortress.maxHealth
+                });
+            },
+
+            soldiers: () => {
+
+                console.table(
+
+                    this.soldiers.map(soldier => ({
+
+                        username: soldier.username,
+
+                        type: soldier.type,
+
+                        state: soldier.state,
+
+                        groupSize: soldier.groupSize
+                    }))
+                );
             }
-        ).setOrigin(0.5).setDepth(3000);
+        };
+
+        this.events.once("shutdown", () => {
+
+            delete window.siegeTest;
+        });
     }
 }

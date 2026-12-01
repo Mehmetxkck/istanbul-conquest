@@ -1,5 +1,4 @@
 
-import Phaser from "phaser";
 import { GAME_CONFIG } from "../config/GameConfig.js";
 import { toIso } from "../systems/Isometric.js";
 
@@ -9,120 +8,183 @@ export default class Terrain {
 
         this.scene = scene;
 
+        this.graphics = scene.add.graphics();
+
+        this.graphics.setDepth(-100);
+
         this.create();
     }
 
     create() {
 
-        const g = this.scene.add.graphics();
+        const g = this.graphics;
 
-        g.setDepth(-1000);
+        const width = GAME_CONFIG.WIDTH;
 
-        const random =
-            new Phaser.Math.RandomDataGenerator(
-                ["istanbul-day-3"]
-            );
+        const top = GAME_CONFIG.ORIGIN_Y;
 
-        const colors = [
-            0x69864b,
-            0x759354,
-            0x617e46,
-            0x7c9958
-        ];
+        const bottom = top +
+            GAME_CONFIG.MAP_SIZE *
+            GAME_CONFIG.TILE_HEIGHT;
 
-        const size = GAME_CONFIG.MAP_SIZE;
+        // Ana savaş alanı
+        g.fillStyle(0x71864d);
 
-        for (let x = 0; x < size; x++) {
-
-            for (let y = 0; y < size; y++) {
-
-                const points = [
-                    toIso(x - 0.5, y - 0.5),
-                    toIso(x - 0.5, y + 0.5),
-                    toIso(x + 0.5, y + 0.5),
-                    toIso(x + 0.5, y - 0.5)
-                ];
-
-                const isRoad = y === 6 || y === 7;
-
-                g.fillStyle(
-                    isRoad
-                        ? 0xa48b60
-                        : random.pick(colors)
-                );
-
-                g.fillPoints(points, true);
-
-                g.lineStyle(0.5, 0x405936, 0.2);
-                g.strokePoints(points, true);
-
-                if (!isRoad) {
-
-                    const p = toIso(x, y);
-
-                    for (let i = 0; i < 5; i++) {
-
-                        const dx = random.between(-10, 10);
-                        const dy = random.between(-8, 8);
-
-                        g.lineStyle(1, 0x405d30, 0.5);
-
-                        g.lineBetween(
-                            p.x + dx,
-                            p.y + dy,
-                            p.x + dx + 2,
-                            p.y + dy - 4
-                        );
-                    }
-                }
-            }
-        }
-
-        const trees = [
-            [2, 0],
-            [4, 0],
-            [8, 0],
-            [11, 0],
-            [2, 13],
-            [5, 13],
-            [9, 13],
-            [12, 13]
-        ];
-
-        trees.forEach(([x, y]) => {
-            this.createTree(x, y);
-        });
-    }
-
-    createTree(x, y) {
-
-        const p = toIso(x, y);
-
-        const tree = this.scene.add.container(
-            p.x,
-            p.y
+        g.fillRect(
+            0,
+            top - 15,
+            width,
+            bottom - top + 15
         );
 
-        const g = this.scene.add.graphics();
+        this.drawGround();
 
-        g.fillStyle(0x000000, 0.2);
-        g.fillEllipse(5, 3, 34, 13);
+        this.drawRoad();
 
-        g.fillStyle(0x62452e);
-        g.fillRect(-4, -28, 8, 28);
+        this.drawDetails();
+    }
 
-        g.fillStyle(0x355b35);
-        g.fillCircle(-10, -32, 15);
+    drawGround() {
 
-        g.fillStyle(0x426d3d);
-        g.fillCircle(10, -34, 15);
+        const g = this.graphics;
 
-        g.fillStyle(0x547f45);
-        g.fillCircle(0, -47, 19);
+        const tileWidth =
+            GAME_CONFIG.TILE_WIDTH;
 
-        tree.add(g);
+        const tileHeight =
+            GAME_CONFIG.TILE_HEIGHT;
 
-        tree.setScale(p.scale);
-        tree.setDepth(p.y);
+        for (
+            let x = 0;
+            x < GAME_CONFIG.MAP_SIZE;
+            x++
+        ) {
+
+            for (
+                let y = 0;
+                y < GAME_CONFIG.MAP_SIZE;
+                y++
+            ) {
+
+                const p = toIso(x, y);
+
+                const color =
+                    (x + y) % 2 === 0
+                        ? 0x71864d
+                        : 0x758b50;
+
+                g.fillStyle(color);
+
+                g.fillRect(
+
+                    p.x - tileWidth / 2,
+
+                    p.y - tileHeight / 2,
+
+                    tileWidth + 1,
+
+                    tileHeight + 1
+                );
+
+                g.lineStyle(
+                    1,
+                    0x536b3d,
+                    0.10
+                );
+
+                g.strokeRect(
+
+                    p.x - tileWidth / 2,
+
+                    p.y - tileHeight / 2,
+
+                    tileWidth,
+
+                    tileHeight
+                );
+            }
+        }
+    }
+
+    drawRoad() {
+
+        const g = this.graphics;
+
+        const center =
+            GAME_CONFIG.WIDTH / 2;
+
+        const top =
+            GAME_CONFIG.ORIGIN_Y;
+
+        const bottom =
+            top +
+            GAME_CONFIG.MAP_SIZE *
+            GAME_CONFIG.TILE_HEIGHT;
+
+        g.fillStyle(0x9b8a61);
+
+        g.fillPoints([
+
+            { x: center - 40, y: top },
+
+            { x: center + 40, y: top },
+
+            { x: center + 75, y: bottom },
+
+            { x: center - 75, y: bottom }
+
+        ], true);
+
+        g.lineStyle(2, 0xb1a17a, 0.45);
+
+        g.lineBetween(
+            center - 40,
+            top,
+            center - 75,
+            bottom
+        );
+
+        g.lineBetween(
+            center + 40,
+            top,
+            center + 75,
+            bottom
+        );
+    }
+
+    drawDetails() {
+
+        const g = this.graphics;
+
+        for (let i = 0; i < 180; i++) {
+
+            const x = Math.random() *
+                GAME_CONFIG.WIDTH;
+
+            const y =
+                GAME_CONFIG.ORIGIN_Y +
+                Math.random() * 400;
+
+            if (Math.abs(x - 360) < 75) {
+                continue;
+            }
+
+            g.fillStyle(
+                0x425c32,
+                0.30
+            );
+
+            g.fillEllipse(
+                x,
+                y,
+                3 + Math.random() * 6,
+                2 + Math.random() * 3
+            );
+        }
+    }
+
+    destroy() {
+
+        this.graphics.destroy();
     }
 }

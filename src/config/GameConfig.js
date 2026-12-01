@@ -1,11 +1,12 @@
 
 export const GAME_CONFIG = {
+
     WIDTH: 720,
     HEIGHT: 1280,
 
     MAP_SIZE: 14,
 
-    TILE_WIDTH: 44,
+    TILE_WIDTH: 720 / 14,
     TILE_HEIGHT: 30,
 
     ORIGIN_X: 360,
@@ -16,12 +17,18 @@ export const GAME_CONFIG = {
 
     LIKES_PER_ARCHER: 10,
 
-    MAX_VISIBLE_SOLDIERS: 120
+    MAX_VISIBLE_SOLDIERS: 108,
+
+    VISUAL_LIMITS: {
+        janissary: 60,
+        archer: 36,
+        cavalry: 12
+    }
 };
 
 export const UNIT_TYPES = {
+
     janissary: {
-        name: "Yeniçeri",
         health: 100,
         damage: 10,
         speed: 35,
@@ -29,7 +36,6 @@ export const UNIT_TYPES = {
     },
 
     archer: {
-        name: "Okçu",
         health: 80,
         damage: 15,
         speed: 30,
@@ -37,7 +43,6 @@ export const UNIT_TYPES = {
     },
 
     cavalry: {
-        name: "Sipahi",
         health: 250,
         damage: 35,
         speed: 65,

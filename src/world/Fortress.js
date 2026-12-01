@@ -8,25 +8,42 @@ export default class Fortress {
 
         this.scene = scene;
 
-        this.maxHealth = GAME_CONFIG.WALL_HEALTH;
+        this.maxHealth =
+            GAME_CONFIG.WALL_HEALTH;
+
         this.health = this.maxHealth;
 
         this.parts = [];
 
-        this.create();
+        this.sections = [];
+
         this.damageStage = 0;
 
-        this.damageGraphics =
-            this.scene.add.graphics();
+        this.destroyedSections = 0;
 
-        this.damageGraphics.setDepth(323);
+        this.damageGraphics =
+            scene.add.graphics();
+
+        this.damageGraphics.setDepth(325);
+
+        this.rubbleGraphics =
+            scene.add.graphics();
+
+        this.rubbleGraphics.setDepth(319);
+
+        this.create();
     }
 
     create() {
 
-        for (let y = 0; y < GAME_CONFIG.MAP_SIZE; y++) {
+        for (
+            let y = 0;
+            y < GAME_CONFIG.MAP_SIZE;
+            y++
+        ) {
 
-            const isTower = [0, 5, 8, 13].includes(y);
+            const isTower =
+                [0, 5, 8, 13].includes(y);
 
             this.createWall(y, isTower);
         }
@@ -36,84 +53,140 @@ export default class Fortress {
 
     createWall(y, isTower) {
 
-        const p = toIso(GAME_CONFIG.WALL_X, y);
+        const p = toIso(0, y);
 
-        const width = GAME_CONFIG.TILE_WIDTH * p.scale;
+        const width =
+            GAME_CONFIG.TILE_WIDTH + 1;
 
-        const height = isTower ? 100 : 65;
+        const height =
+            isTower ? 105 : 68;
 
         const left = p.x - width / 2;
-        const right = p.x + width / 2;
 
         const top = p.y - height;
 
         const g = this.scene.add.graphics();
 
-        // Ön yüz
-        g.fillStyle(0xb0a58e);
-
-        g.fillRect(
-            left, top,
-            width + 1, height
+        // Surun ön yüzü
+        g.fillStyle(
+            isTower ? 0xa49a84 : 0xb3a88e
         );
 
-        // Üst yüz
-        g.fillStyle(0xd5c9af);
+        g.fillRect(
+            left,
+            top,
+            width,
+            height
+        );
 
-        g.fillPoints([
-            { x: left, y: top },
-            { x: left + 8, y: top - 8 },
-            { x: right + 8, y: top - 8 },
-            { x: right, y: top }
-        ], true);
+        // Üst yüzey
+        g.fillStyle(0xd1c5a9);
+
+        g.fillRect(
+            left,
+            top,
+            width,
+            7
+        );
 
         // Taş derzleri
-        g.lineStyle(1, 0x756e60, 0.7);
+        g.lineStyle(
+            1,
+            0x756d5e,
+            0.65
+        );
 
-        for (let h = 0; h < height; h += 12) {
+        for (
+            let row = 0;
+            row < height;
+            row += 13
+        ) {
 
             g.lineBetween(
-                left, top + h,
-                right, top + h
+
+                left,
+                top + row,
+
+                left + width,
+                top + row
             );
 
-            const offset = h % 24 === 0
-                ? 0.3 : 0.7;
+            const offset =
+                row % 26 === 0 ? 0 : 10;
 
-            g.lineBetween(
-                left + width * offset,
-                top + h,
-                left + width * offset,
-                Math.min(top + h + 12, p.y)
-            );
+            for (
+                let col = offset;
+                col < width;
+                col += 20
+            ) {
+
+                g.lineBetween(
+
+                    left + col,
+                    top + row,
+
+                    left + col,
+                    Math.min(
+                        p.y,
+                        top + row + 13
+                    )
+                );
+            }
         }
 
         // Mazgallar
-        g.fillStyle(0xc9bda3);
+        g.fillStyle(0xc5b99e);
 
-        g.fillRect(left, top - 10, 9, 11);
-
-        g.fillRect(
-            right - 9,
-            top - 10,
-            9, 11
-        );
-
-        // Kule penceresi
-        if (isTower) {
-
-            g.fillStyle(0x3f3c34);
+        for (let i = 0; i < 3; i++) {
 
             g.fillRect(
-                p.x - 3,
-                top + 20,
-                6, 20
+
+                left + i * width / 3,
+
+                top - 10,
+
+                width / 5,
+
+                12
             );
         }
 
-        g.setDepth(p.y + (isTower ? 1 : 0));
+        if (isTower) {
+
+            g.fillStyle(0x514b40);
+
+            g.fillRect(
+                p.x - 3,
+                top + 25,
+                6,
+                18
+            );
+        }
+
+        g.setDepth(
+            p.y + (isTower ? 1 : 0)
+        );
 
         this.parts.push(g);
+
+        this.sections.push({
+
+            index: y,
+
+            graphics: g,
+
+            x: p.x,
+
+            y: p.y,
+
+            width,
+
+            height,
+
+            isTower,
+
+            destroyed: false
+        });
     }
 
     createGate() {
@@ -122,67 +195,65 @@ export default class Fortress {
 
         const g = this.scene.add.graphics();
 
-        // Kemerli giriş
-        g.fillStyle(0x34271d);
+        g.fillStyle(0x49372a);
 
         g.fillRect(
-            p.x - 24,
-            p.y - 40,
-            48, 40
+            p.x - 29,
+            p.y - 48,
+            58,
+            48
         );
 
-        g.fillCircle(
+        g.fillEllipse(
             p.x,
-            p.y - 40,
-            24
+            p.y - 48,
+            58,
+            32
         );
 
-        // Ahşap kapı
-        g.fillStyle(0x65452d);
+        g.lineStyle(3, 0x261f19);
 
-        g.fillRect(
-            p.x - 20,
-            p.y - 38,
-            40, 38
-        );
-
-        g.fillCircle(
-            p.x,
-            p.y - 38,
-            20
-        );
-
-        g.lineStyle(1, 0x34271d);
-
-        for (let i = -15; i <= 15; i += 5) {
+        for (let i = -24; i <= 24; i += 8) {
 
             g.lineBetween(
+
                 p.x + i,
-                p.y - 40,
+
+                p.y - 48,
+
                 p.x + i,
+
                 p.y
             );
         }
 
-        // Demir kuşaklar
-        g.lineStyle(4, 0x55534c);
+        g.lineStyle(5, 0x77715e);
 
         g.lineBetween(
-            p.x - 20, p.y - 12,
-            p.x + 20, p.y - 12
-        );
-
-        g.lineBetween(
-            p.x - 20, p.y - 29,
-            p.x + 20, p.y - 29
+            p.x - 29,
+            p.y - 30,
+            p.x + 29,
+            p.y - 30
         );
 
         g.setDepth(p.y + 2);
+
+        this.gate = g;
+
+        this.gateDestroyed = false;
 
         this.parts.push(g);
     }
 
     takeDamage(amount) {
+
+        if (
+            !Number.isFinite(amount) ||
+            amount <= 0
+        ) {
+
+            return this.health;
+        }
 
         this.health = Math.max(
             0,
@@ -194,6 +265,10 @@ export default class Fortress {
         return this.health;
     }
 
+    getPercentage() {
+
+        return this.health / this.maxHealth;
+    }
 
     updateDamageVisuals() {
 
@@ -207,43 +282,93 @@ export default class Fortress {
 
         if (ratio <= 0.25) stage = 3;
 
-        // Oluşan çatlaklar kendiliğinden kaybolmaz.
         stage = Math.max(
             stage,
             this.damageStage
         );
 
-        if (stage === this.damageStage) {
-            return;
+        this.damageStage = stage;
+
+        // Önce orta bölümler, sonra kuleler
+        const collapseOrder = [
+
+            6, 7, 4, 9,
+
+            3, 10, 2, 11,
+
+            1, 12, 5, 8,
+
+            0, 13
+        ];
+
+        const targetDestroyed =
+            ratio === 0
+                ? 14
+                : Math.floor(
+                    Math.max(0, 0.75 - ratio) /
+                    0.75 * 14
+                );
+
+        while (
+            this.destroyedSections <
+            targetDestroyed
+        ) {
+
+            const index =
+                collapseOrder[
+                this.destroyedSections
+                ];
+
+            this.collapseSection(index);
+
+            this.destroyedSections++;
         }
 
-        this.damageStage = stage;
+        if (
+            ratio <= 0.50 &&
+            !this.gateDestroyed
+        ) {
+
+            this.collapseGate();
+        }
+
+        this.drawCracks();
+    }
+
+    drawCracks() {
 
         const g = this.damageGraphics;
 
         g.clear();
 
-        const crackPositions = [
+        if (this.damageStage === 0) return;
+
+        const positions = [
             2, 7, 11,
             4, 9, 12,
             1, 5, 10
         ];
 
-        for (let i = 0; i < stage * 3; i++) {
+        for (
+            let i = 0;
+            i < this.damageStage * 3;
+            i++
+        ) {
 
-            const p = toIso(
-                0,
-                crackPositions[i]
-            );
+            const section =
+                this.sections[positions[i]];
 
-            const x = p.x;
+            if (!section || section.destroyed) {
+                continue;
+            }
 
-            const y = p.y - 55;
+            const x = section.x;
+
+            const y = section.y - 55;
 
             g.lineStyle(
-                2 + stage * 0.4,
-                0x51483b,
-                0.9
+                2 + this.damageStage * 0.4,
+                0x51483b
             );
 
             g.beginPath();
@@ -259,56 +384,156 @@ export default class Fortress {
             g.lineTo(x - 2, y + 50);
 
             g.strokePath();
-
-            // Yan çatlak
-            g.lineStyle(1.5, 0x51483b);
-
-            g.lineBetween(
-                x + 3, y + 23,
-                x + 12, y + 30
-            );
-
-            if (stage >= 2) {
-
-                g.fillStyle(
-                    0x4d4438,
-                    0.25
-                );
-
-                g.fillEllipse(
-                    x,
-                    p.y - 18,
-                    16,
-                    20
-                );
-            }
-
-            if (stage === 3) {
-
-                this.scene.effectsSystem?.smoke(
-
-                    x,
-                    p.y - 40,
-                    5
-                );
-            }
         }
     }
 
+    collapseSection(index) {
 
-    getPercentage() {
+        const section = this.sections[index];
 
-        return this.health / this.maxHealth;
+        if (!section || section.destroyed) {
+            return;
+        }
+
+        section.destroyed = true;
+
+        const g = section.graphics;
+
+        // Yıkılma animasyonu
+        this.scene.tweens.add({
+
+            targets: g,
+
+            y: 28,
+
+            alpha: 0,
+
+            duration: 500,
+
+            ease: "Cubic.In",
+
+            onComplete: () => {
+
+                g.setVisible(false);
+            }
+        });
+
+        this.scene.effectsSystem?.wallImpact(
+
+            section.x,
+
+            section.y - 30,
+
+            4
+        );
+
+        this.scene.effectsSystem?.smoke(
+
+            section.x,
+
+            section.y - 20,
+
+            12
+        );
+
+        this.drawRubble(
+            section.x,
+            section.y
+        );
+    }
+
+    collapseGate() {
+
+        if (this.gateDestroyed) return;
+
+        this.gateDestroyed = true;
+
+        this.scene.tweens.add({
+
+            targets: this.gate,
+
+            y: 30,
+
+            alpha: 0,
+
+            duration: 650,
+
+            onComplete: () => {
+
+                this.gate.setVisible(false);
+            }
+        });
+
+        this.scene.effectsSystem?.wallImpact(
+            360,
+            GAME_CONFIG.ORIGIN_Y - 20,
+            4
+        );
+
+        this.drawRubble(
+            360,
+            GAME_CONFIG.ORIGIN_Y
+        );
+
+        this.scene.cameras.main.shake(
+            200,
+            0.003
+        );
+    }
+
+    drawRubble(x, y) {
+
+        const g = this.rubbleGraphics;
+
+        const colors = [
+            0x847a68,
+            0xa99c83,
+            0xc0b49a
+        ];
+
+        for (let i = 0; i < 12; i++) {
+
+            const dx =
+                Math.random() * 46 - 23;
+
+            const dy =
+                Math.random() * 18 - 4;
+
+            const size =
+                3 + Math.random() * 8;
+
+            g.fillStyle(
+                colors[i % colors.length]
+            );
+
+            g.fillPoints([
+
+                { x: x + dx, y: y + dy },
+
+                {
+                    x: x + dx + size,
+                    y: y + dy - size / 2
+                },
+
+                {
+                    x: x + dx + size + 2,
+                    y: y + dy + size / 2
+                },
+
+                {
+                    x: x + dx - 2,
+                    y: y + dy + size
+                }
+
+            ], true);
+        }
     }
 
     destroy() {
 
-        this.parts.forEach(
-            part => part.destroy()
-        );
+        // Fetih sonunda kalan surları da yık.
+        this.health = 0;
 
-        this.parts = [];
-
-        this.damageGraphics?.destroy();
+        this.updateDamageVisuals();
     }
 }
