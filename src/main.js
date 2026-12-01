@@ -1,13 +1,18 @@
 
 import Phaser from "phaser";
+
 import BattleScene from "./scenes/BattleScene.js";
+
+import { GAME_CONFIG } from "./config/GameConfig.js";
+
 import "./style.css";
 
 const config = {
+
   type: Phaser.AUTO,
 
-  width: 720,
-  height: 1280,
+  width: GAME_CONFIG.WIDTH,
+  height: GAME_CONFIG.HEIGHT,
 
   parent: "game-container",
 
@@ -22,6 +27,10 @@ const config = {
 
   render: {
     antialias: true
+  },
+
+  fps: {
+    target: 60
   }
 };
 
