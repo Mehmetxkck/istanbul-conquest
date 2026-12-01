@@ -15,14 +15,6 @@ export const GIFTS = {
         damage: 500
     },
 
-    heart: {
-        name: "Kalp",
-        coins: 50,
-        action: "spawn",
-        unit: "archer",
-        amount: 10
-    },
-
     perfume: {
         name: "Parfüm",
         coins: 100,

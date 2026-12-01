@@ -3,11 +3,13 @@ import Phaser from "phaser";
 
 import Soldier from "../entities/Soldier.js";
 import Sultan from "../entities/Sultan.js";
+import Cannon from "../entities/Cannon.js";
 
 import Terrain from "../world/Terrain.js";
 import Fortress from "../world/Fortress.js";
 
 import GiftSystem from "../systems/GiftSystem.js";
+import LikeSystem from "../systems/LikeSystem.js";
 import Leaderboard from "../systems/Leaderboard.js";
 
 import { GAME_CONFIG } from "../config/GameConfig.js";
@@ -16,6 +18,7 @@ import { toIso } from "../systems/Isometric.js";
 export default class BattleScene extends Phaser.Scene {
 
     constructor() {
+
         super("BattleScene");
     }
 
@@ -49,28 +52,40 @@ export default class BattleScene extends Phaser.Scene {
         this.terrain = new Terrain(this);
         this.fortress = new Fortress(this);
 
-        this.sultan = new Sultan(this, 1, 7);
+        // Fatih ordunun arkasında
+        this.sultan = new Sultan(
+            this, 13, 6.5
+        );
+
+        // İki fiziksel top
+        this.cannons = [
+            new Cannon(this, 12, 2),
+            new Cannon(this, 12, 11)
+        ];
+
+        this.cannonIndex = 0;
 
         this.giftSystem = new GiftSystem(this);
+        this.likeSystem = new LikeSystem(this);
 
         this.createUI();
-        this.updateUI();
-        this.updateLeaderboard();
 
         this.spawnUnits(
             "janissary",
             10,
             "Başlangıç"
         );
+
+        this.updateUI();
+        this.updateLeaderboard();
     }
 
     createUI() {
 
         const gold = "#e6c47a";
 
-        // Ana başlık
         this.add.text(
-            360, 35,
+            360, 32,
             "İSTANBUL'UN FETHİ",
             {
                 fontFamily: "Georgia",
@@ -81,46 +96,47 @@ export default class BattleScene extends Phaser.Scene {
         ).setOrigin(0.5).setDepth(2000);
 
         this.add.text(
-            360, 78,
-            "1453  •  CANLI KUŞATMA",
+            360, 70,
+            "1453 • CANLI KUŞATMA",
             {
                 fontFamily: "Georgia",
-                fontSize: "17px",
+                fontSize: "16px",
                 color: "#b9b7a6"
             }
         ).setOrigin(0.5).setDepth(2000);
 
-        // Fatih Sultan Mehmet paneli
         const panel = this.add.graphics();
 
         panel.fillStyle(0x29352a);
+
         panel.fillRoundedRect(
-            30, 110, 660, 85, 10
+            30, 95, 660, 70, 8
         );
 
         panel.lineStyle(2, 0x9d8146);
+
         panel.strokeRoundedRect(
-            30, 110, 660, 85, 10
+            30, 95, 660, 70, 8
         );
 
         panel.setDepth(2000);
 
         this.add.text(
-            360, 132,
+            360, 113,
             "♛ FATİH SULTAN MEHMET ♛",
             {
                 fontFamily: "Georgia",
-                fontSize: "17px",
+                fontSize: "16px",
                 color: gold
             }
         ).setOrigin(0.5).setDepth(2001);
 
         this.leaderText = this.add.text(
-            360, 165,
-            "Henüz destekçi yok",
+            360, 143,
+            "",
             {
                 fontFamily: "Arial",
-                fontSize: "23px",
+                fontSize: "20px",
                 fontStyle: "bold",
                 color: "#ffffff"
             }
@@ -128,72 +144,83 @@ export default class BattleScene extends Phaser.Scene {
 
         // Sur dayanıklılığı
         this.wallText = this.add.text(
-            360, 225,
+            360, 182,
             "",
             {
-                fontFamily: "Arial",
-                fontSize: "17px",
+                fontSize: "16px",
                 color: gold
             }
         ).setOrigin(0.5).setDepth(2000);
 
         this.wallBar = this.add.graphics();
+
         this.wallBar.setDepth(2000);
 
-        // Asker sayıları
+        // Asker sayaçları
         this.unitText = this.add.text(
-            360, 715,
+            360, 750,
             "",
             {
                 fontFamily: "Arial",
                 fontSize: "19px",
-                color: "#ffffff",
-                align: "center"
+                color: "#ffffff"
             }
         ).setOrigin(0.5).setDepth(2000);
 
-        // Bildirim alanı
-        this.notificationText = this.add.text(
-            360, 760,
-            "Kuşatma başladı!",
+        // Beğeni göstergesi
+        this.likeText = this.add.text(
+            360, 788,
+            "",
             {
                 fontFamily: "Arial",
                 fontSize: "17px",
+                color: "#ff8195"
+            }
+        ).setOrigin(0.5).setDepth(2000);
+
+        this.likeBar = this.add.graphics();
+
+        this.likeBar.setDepth(2000);
+
+        // Bildirimler
+        this.notificationText = this.add.text(
+            360, 835,
+            "Kuşatma başladı!",
+            {
+                fontFamily: "Arial",
+                fontSize: "16px",
                 color: gold,
-                align: "center",
                 wordWrap: { width: 650 }
             }
         ).setOrigin(0.5).setDepth(2000);
 
         // Liderlik tablosu
         this.add.text(
-            360, 808,
+            360, 868,
             "EN BÜYÜK DESTEKÇİLER",
             {
                 fontFamily: "Georgia",
-                fontSize: "20px",
+                fontSize: "19px",
                 color: gold
             }
         ).setOrigin(0.5).setDepth(2000);
 
         this.rankingText = this.add.text(
-            55, 838,
+            45, 888,
             "",
             {
                 fontFamily: "Arial",
-                fontSize: "17px",
+                fontSize: "15px",
                 color: "#e5e4da",
-                lineSpacing: 7
+                lineSpacing: 3
             }
         ).setDepth(2000);
 
-        // Test kullanıcısı
         this.testUserText = this.add.text(
-            360, 950,
+            360, 955,
             "",
             {
-                fontFamily: "Arial",
-                fontSize: "16px",
+                fontSize: "15px",
                 color: "#b9c4b7"
             }
         ).setOrigin(0.5).setDepth(2000);
@@ -205,6 +232,7 @@ export default class BattleScene extends Phaser.Scene {
             "Test kullanıcısını değiştir",
             0x3c4c3c,
             () => {
+
                 this.testUserIndex =
                     (this.testUserIndex + 1)
                     % this.testUsers.length;
@@ -213,12 +241,12 @@ export default class BattleScene extends Phaser.Scene {
             }
         );
 
-        // Test etkileşimleri
         this.createButton(
-            180, 1035, 300,
+            180, 1030, 300,
             "KATIL +1",
             0x922e30,
             () => {
+
                 this.joinCounter++;
 
                 this.handleJoin(
@@ -228,52 +256,58 @@ export default class BattleScene extends Phaser.Scene {
         );
 
         this.createButton(
-            540, 1035, 300,
+            540, 1030, 300,
             "GÜL +5",
             0x922e30,
             () => this.sendTestGift("rose")
         );
 
         this.createButton(
-            180, 1090, 300,
+            180, 1080, 300,
             "DONUT - TOP",
             0x76603b,
             () => this.sendTestGift("donut")
         );
 
         this.createButton(
-            540, 1090, 300,
-            "KALP +10 OKÇU",
-            0x76603b,
-            () => this.sendTestGift("heart")
+            540, 1080, 300,
+            "BEĞENİ +1",
+            0x963b58,
+            () => this.sendTestLikes(1)
         );
 
         this.createButton(
-            180, 1145, 300,
+            180, 1130, 300,
+            "BEĞENİ +10",
+            0x963b58,
+            () => this.sendTestLikes(10)
+        );
+
+        this.createButton(
+            540, 1130, 300,
             "PARFÜM +5 SİPAHİ",
             0x315b48,
             () => this.sendTestGift("perfume")
         );
 
         this.createButton(
-            540, 1145, 300,
+            180, 1180, 300,
             "ŞAHİ TOPU",
-            0x315b48,
+            0x76603b,
             () => this.sendTestGift("universe")
         );
 
         this.createButton(
-            360, 1200, 300,
-            "KUŞATMAYI SIFIRLA",
+            540, 1180, 300,
+            "SIFIRLA",
             0x3c4c3c,
             () => this.scene.restart()
         );
 
         this.add.text(
-            360, 1250,
-            "Gün 2  •  v0.2.0  •  Test Modu",
+            360, 1240,
+            "Gün 3 • v0.3.0 • Test Modu",
             {
-                fontFamily: "Arial",
                 fontSize: "13px",
                 color: "#89998c"
             }
@@ -283,7 +317,7 @@ export default class BattleScene extends Phaser.Scene {
     createButton(x, y, width, label, color, callback) {
 
         const bg = this.add.rectangle(
-            x, y, width, 44, color
+            x, y, width, 40, color
         );
 
         bg.setStrokeStyle(1, 0xa08b5b, 0.5);
@@ -297,7 +331,7 @@ export default class BattleScene extends Phaser.Scene {
             x, y, label,
             {
                 fontFamily: "Arial",
-                fontSize: "16px",
+                fontSize: "15px",
                 fontStyle: "bold",
                 color: "#ffffff"
             }
@@ -330,11 +364,17 @@ export default class BattleScene extends Phaser.Scene {
         );
     }
 
+    sendTestLikes(count) {
+
+        this.likeSystem.handleLikes(
+            this.testUsers[this.testUserIndex],
+            count
+        );
+    }
+
     handleJoin(username) {
 
-        if (this.finished) {
-            return;
-        }
+        if (this.finished) return;
 
         if (this.joinedPlayers.has(username)) {
             return;
@@ -353,45 +393,56 @@ export default class BattleScene extends Phaser.Scene {
         );
     }
 
-    spawnUnits(type, amount, username) {
+    getFormationTiles(type) {
 
-        if (this.finished) {
-            return;
-        }
+        const rows = {
+            janissary: [3, 4, 5, 6, 7],
+            archer: [8, 9, 10],
+            cavalry: [11]
+        };
 
-        if (!(type in this.unitCounts)) {
-            return;
-        }
+        const columns = [
+            6, 7, 5, 8, 4, 9,
+            3, 10, 2, 11, 1, 12
+        ];
 
-        // Gerçek toplam asker sayısı
-        this.unitCounts[type] += amount;
+        const tiles = [];
 
-        const reservedTiles = new Set([
-            "0,0", "1,0", "3,0",
-            "0,12", "0,13", "3,13",
-            "2,1", "4,12", "8,0",
-            "1,7"
-        ]);
+        for (const x of rows[type]) {
 
-        const availableTiles = [];
-
-        for (let x = 0; x < GAME_CONFIG.WALL_X; x++) {
-            for (let y = 0; y < GAME_CONFIG.MAP_SIZE; y++) {
+            for (const y of columns) {
 
                 const key = `${x},${y}`;
 
-                if (
-                    !this.occupiedTiles.has(key) &&
-                    !reservedTiles.has(key)
-                ) {
-                    availableTiles.push({
+                if (!this.occupiedTiles.has(key)) {
+
+                    tiles.push({
                         x, y, key
                     });
                 }
             }
         }
 
-        const visibleCapacity = Math.max(
+        return tiles;
+    }
+
+    spawnUnits(type, amount, username) {
+
+        if (this.finished) return;
+
+        if (!Object.hasOwn(this.unitCounts, type)) {
+            return;
+        }
+
+        if (!Number.isSafeInteger(amount) || amount < 1) {
+            return;
+        }
+
+        this.unitCounts[type] += amount;
+
+        const tiles = this.getFormationTiles(type);
+
+        const capacity = Math.max(
             0,
             GAME_CONFIG.MAX_VISIBLE_SOLDIERS
             - this.soldiers.length
@@ -399,20 +450,13 @@ export default class BattleScene extends Phaser.Scene {
 
         const spawnCount = Math.min(
             amount,
-            visibleCapacity,
-            availableTiles.length
+            capacity,
+            tiles.length
         );
 
         for (let i = 0; i < spawnCount; i++) {
 
-            const index = Phaser.Math.Between(
-                0,
-                availableTiles.length - 1
-            );
-
-            const tile = availableTiles.splice(
-                index, 1
-            )[0];
+            const tile = tiles[i];
 
             this.occupiedTiles.add(tile.key);
 
@@ -432,21 +476,35 @@ export default class BattleScene extends Phaser.Scene {
 
     fireCannon(damage) {
 
-        if (this.finished) {
-            return;
-        }
+        if (this.finished) return;
+
+        const cannon = this.cannons[
+            this.cannonIndex
+        ];
+
+        this.cannonIndex =
+            (this.cannonIndex + 1)
+            % this.cannons.length;
+
+        const start = cannon.getMuzzlePosition();
 
         const target = toIso(
-            GAME_CONFIG.WALL_X,
-            Phaser.Math.Between(3, 10)
+            0,
+            Phaser.Math.Between(1, 12)
         );
 
-        const start = toIso(2, 7);
+        cannon.recoil();
+
+        this.createExplosion(
+            start.x,
+            start.y,
+            6
+        );
 
         const ball = this.add.circle(
             start.x,
-            start.y - 20,
-            6,
+            start.y,
+            7,
             0x252525
         );
 
@@ -457,40 +515,42 @@ export default class BattleScene extends Phaser.Scene {
             targets: ball,
 
             x: target.x,
-            y: target.y - 40,
+            y: target.y - 35,
 
-            duration: 450,
+            scaleX: 0.6,
+            scaleY: 0.6,
+
+            duration: 650,
 
             onComplete: () => {
 
                 ball.destroy();
 
-                if (this.finished) {
-                    return;
-                }
+                if (this.finished) return;
 
                 this.fortress.takeDamage(damage);
 
                 this.createExplosion(
                     target.x,
-                    target.y - 40
+                    target.y - 35,
+                    20
                 );
 
                 this.cameras.main.shake(
-                    180,
-                    0.005
+                    180, 0.005
                 );
 
                 this.updateUI();
 
                 if (this.fortress.health === 0) {
+
                     this.finishSiege();
                 }
             }
         });
     }
 
-    createExplosion(x, y) {
+    createExplosion(x, y, count = 18) {
 
         const colors = [
             0xf4cc65,
@@ -499,10 +559,11 @@ export default class BattleScene extends Phaser.Scene {
             0x777777
         ];
 
-        for (let i = 0; i < 18; i++) {
+        for (let i = 0; i < count; i++) {
 
             const particle = this.add.circle(
-                x, y,
+                x,
+                y,
                 Phaser.Math.Between(3, 9),
                 Phaser.Utils.Array.GetRandom(colors)
             );
@@ -513,11 +574,13 @@ export default class BattleScene extends Phaser.Scene {
 
                 targets: particle,
 
-                x: x + Phaser.Math.Between(-65, 65),
-                y: y + Phaser.Math.Between(-75, 35),
+                x: x + Phaser.Math.Between(-55, 55),
+                y: y + Phaser.Math.Between(-65, 25),
 
                 alpha: 0,
-                scale: 0.2,
+
+                scaleX: 0.2,
+                scaleY: 0.2,
 
                 duration: Phaser.Math.Between(
                     300, 750
@@ -560,32 +623,34 @@ export default class BattleScene extends Phaser.Scene {
             );
         }
 
-        const ranking = this.leaderboard.getTop(3);
-
         this.rankingText.setText(
 
-            ranking.map((player, index) => {
+            this.leaderboard.getTop(3)
 
-                return `${index + 1}. @${player.username}`
-                    + ` — ${player.coins} jeton`;
+                .map((player, index) => {
 
-            }).join("\n")
+                    return `${index + 1}. @${player.username}`
+                        + ` — ${player.coins} jeton`;
+
+                }).join("\n")
         );
     }
 
     updateUI() {
 
         this.unitText.setText(
+
             `Yeniçeri: ${this.unitCounts.janissary}`
-            + `   |   Okçu: ${this.unitCounts.archer}`
-            + `   |   Sipahi: ${this.unitCounts.cavalry}`
+            + ` | Okçu: ${this.unitCounts.archer}`
+            + ` | Sipahi: ${this.unitCounts.cavalry}`
         );
 
-        const percentage = this.fortress.getPercentage();
+        const percentage =
+            this.fortress.getPercentage();
 
         this.wallText.setText(
-            `SUR DAYANIKLILIĞI: `
-            + `${this.fortress.health.toLocaleString("tr-TR")}`
+
+            `SUR: ${this.fortress.health.toLocaleString("tr-TR")}`
             + ` / ${this.fortress.maxHealth.toLocaleString("tr-TR")}`
         );
 
@@ -594,7 +659,7 @@ export default class BattleScene extends Phaser.Scene {
         this.wallBar.fillStyle(0x303a31);
 
         this.wallBar.fillRoundedRect(
-            40, 245, 640, 15, 7
+            40, 198, 640, 12, 6
         );
 
         if (percentage > 0) {
@@ -605,17 +670,48 @@ export default class BattleScene extends Phaser.Scene {
                     : 0xb83d35
             );
 
-            this.wallBar.fillRoundedRect(
-                40,
-                245,
-                640 * percentage,
-                15,
-                7
+            this.wallBar.fillRect(
+                40, 198,
+                640 * percentage, 12
+            );
+        }
+
+        // Beğeni bilgileri
+        const likes = this.likeSystem.totalLikes;
+
+        const remaining =
+            this.likeSystem.remainingLikes;
+
+        this.likeText.setText(
+
+            `♥ ${likes.toLocaleString("tr-TR")} beğeni`
+            + ` | Sonraki okçu: ${remaining}/10`
+        );
+
+        this.likeBar.clear();
+
+        this.likeBar.fillStyle(0x303a31);
+
+        this.likeBar.fillRoundedRect(
+            100, 803, 520, 12, 6
+        );
+
+        const progress =
+            this.likeSystem.getProgress();
+
+        if (progress > 0) {
+
+            this.likeBar.fillStyle(0xd84b62);
+
+            this.likeBar.fillRect(
+                100, 803,
+                520 * progress, 12
             );
         }
     }
 
     showNotification(message) {
+
         this.notificationText.setText(message);
     }
 
@@ -630,7 +726,7 @@ export default class BattleScene extends Phaser.Scene {
         );
 
         this.add.text(
-            360, 470,
+            360, 450,
             "FETİH TAMAMLANDI!",
             {
                 fontFamily: "Georgia",

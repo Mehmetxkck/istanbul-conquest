@@ -5,14 +5,16 @@ export const GAME_CONFIG = {
 
     MAP_SIZE: 14,
 
-    TILE_WIDTH: 48,
-    TILE_HEIGHT: 24,
+    TILE_WIDTH: 44,
+    TILE_HEIGHT: 30,
 
     ORIGIN_X: 360,
-    ORIGIN_Y: 330,
+    ORIGIN_Y: 320,
 
-    WALL_X: 10,
+    WALL_X: 0,
     WALL_HEALTH: 50000,
+
+    LIKES_PER_ARCHER: 10,
 
     MAX_VISIBLE_SOLDIERS: 120
 };

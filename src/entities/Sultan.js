@@ -10,78 +10,87 @@ export default class Sultan {
         const p = toIso(x, y);
 
         this.container = scene.add.container(
-            p.x,
-            p.y
+            p.x, p.y
         );
 
         const g = scene.add.graphics();
 
         // Gölge
-        g.fillStyle(0x000000, 0.25);
-        g.fillEllipse(0, 2, 54, 18);
+        g.fillStyle(0x000000, 0.3);
+        g.fillEllipse(0, 3, 45, 18);
 
-        // Beyaz atın bacakları
+        // Beyaz at
         g.fillStyle(0xc5c4ba);
 
-        [-17, -8, 10, 18].forEach(x => {
-            g.fillRect(x, -15, 5, 17);
-        });
+        g.fillRect(-14, -15, 7, 20);
+        g.fillRect(7, -15, 7, 20);
 
-        // At gövdesi
         g.fillStyle(0xeeeade);
-        g.fillEllipse(0, -21, 48, 25);
 
-        // At boynu
-        g.fillEllipse(18, -34, 16, 30);
+        g.fillEllipse(0, -25, 40, 48);
+        g.fillEllipse(0, -58, 17, 24);
 
-        // At başı
-        g.fillEllipse(25, -44, 18, 13);
+        // Kuyruk
+        g.fillStyle(0xd5d0c5);
 
-        // Altın işlemeli eyer
+        g.fillRoundedRect(
+            -4, -12,
+            8, 23, 4
+        );
+
+        // Eyer
         g.fillStyle(0xd3a747);
-        g.fillRoundedRect(-14, -33, 28, 18, 3);
+        g.fillEllipse(0, -34, 35, 25);
 
+        // Sultan kaftanı
         g.fillStyle(0x8e2529);
-        g.fillRoundedRect(-11, -31, 22, 14, 3);
 
-        // Sultan gövdesi
-        g.fillStyle(0x8e2529);
-        g.fillRoundedRect(-10, -56, 20, 28, 4);
+        g.fillPoints([
+            { x: -13, y: -64 },
+            { x: 13, y: -64 },
+            { x: 21, y: -26 },
+            { x: -21, y: -26 }
+        ], true);
 
-        // Kaftan işlemeleri
+        // Altın işlemeler
         g.lineStyle(3, 0xd5b35e);
-        g.lineBetween(0, -55, 0, -30);
 
-        // Baş
+        g.strokePoints([
+            { x: -13, y: -64 },
+            { x: 13, y: -64 },
+            { x: 21, y: -26 },
+            { x: -21, y: -26 }
+        ], true);
+
+        // Baş ve sarık
         g.fillStyle(0xdcb48d);
-        g.fillCircle(0, -62, 8);
+        g.fillCircle(0, -71, 8);
 
-        // Sarık
         g.fillStyle(0xf2ebd8);
-        g.fillEllipse(0, -70, 26, 15);
+        g.fillEllipse(0, -79, 28, 17);
 
         g.fillStyle(0xd6c9b0);
-        g.fillEllipse(0, -75, 16, 8);
+        g.fillEllipse(0, -84, 18, 8);
 
-        // Taç simgesi
+        // Altın taç
         g.fillStyle(0xf3c95f);
 
         g.fillPoints([
-            { x: -10, y: -86 },
-            { x: -12, y: -97 },
-            { x: -4, y: -91 },
-            { x: 0, y: -101 },
-            { x: 5, y: -91 },
-            { x: 12, y: -97 },
-            { x: 10, y: -86 }
+            { x: -10, y: -98 },
+            { x: -12, y: -109 },
+            { x: -4, y: -103 },
+            { x: 0, y: -113 },
+            { x: 5, y: -103 },
+            { x: 12, y: -109 },
+            { x: 10, y: -98 }
         ], true);
 
         this.nameLabel = scene.add.text(
-            0, -115,
+            0, -128,
             "Fatih Sultan Mehmet",
             {
                 fontFamily: "Georgia",
-                fontSize: "13px",
+                fontSize: "14px",
                 fontStyle: "bold",
                 color: "#f4d27b",
                 stroke: "#000000",
@@ -103,10 +112,19 @@ export default class Sultan {
             `♛ ${username}`
         );
 
+        this.scene.tweens.killTweensOf(
+            this.container
+        );
+
+        this.container.setScale(1);
+
         this.scene.tweens.add({
+
             targets: this.container,
+
             scaleX: 1.12,
             scaleY: 1.12,
+
             duration: 250,
             yoyo: true
         });

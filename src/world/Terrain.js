@@ -6,63 +6,66 @@ import { toIso } from "../systems/Isometric.js";
 export default class Terrain {
 
     constructor(scene) {
+
         this.scene = scene;
+
         this.create();
     }
 
     create() {
 
         const g = this.scene.add.graphics();
+
         g.setDepth(-1000);
 
-        const grassColors = [
+        const random =
+            new Phaser.Math.RandomDataGenerator(
+                ["istanbul-day-3"]
+            );
+
+        const colors = [
             0x69864b,
             0x759354,
             0x617e46,
             0x7c9958
         ];
 
-        const random = new Phaser.Math.RandomDataGenerator(
-            ["istanbul-1453"]
-        );
+        const size = GAME_CONFIG.MAP_SIZE;
 
-        for (let x = 0; x < GAME_CONFIG.MAP_SIZE; x++) {
-            for (let y = 0; y < GAME_CONFIG.MAP_SIZE; y++) {
+        for (let x = 0; x < size; x++) {
 
-                const p = toIso(x, y);
+            for (let y = 0; y < size; y++) {
+
+                const points = [
+                    toIso(x - 0.5, y - 0.5),
+                    toIso(x - 0.5, y + 0.5),
+                    toIso(x + 0.5, y + 0.5),
+                    toIso(x + 0.5, y - 0.5)
+                ];
 
                 const isRoad = y === 6 || y === 7;
 
-                const color = isRoad
-                    ? 0xa48b60
-                    : random.pick(grassColors);
+                g.fillStyle(
+                    isRoad
+                        ? 0xa48b60
+                        : random.pick(colors)
+                );
 
-                g.fillStyle(color, 1);
+                g.fillPoints(points, true);
 
-                g.fillPoints([
-                    { x: p.x, y: p.y - 12 },
-                    { x: p.x + 24, y: p.y },
-                    { x: p.x, y: p.y + 12 },
-                    { x: p.x - 24, y: p.y }
-                ], true);
-
-                g.lineStyle(0.5, 0x405936, 0.25);
-
-                g.strokePoints([
-                    { x: p.x, y: p.y - 12 },
-                    { x: p.x + 24, y: p.y },
-                    { x: p.x, y: p.y + 12 },
-                    { x: p.x - 24, y: p.y }
-                ], true);
+                g.lineStyle(0.5, 0x405936, 0.2);
+                g.strokePoints(points, true);
 
                 if (!isRoad) {
 
-                    for (let i = 0; i < 4; i++) {
+                    const p = toIso(x, y);
 
-                        const dx = random.between(-12, 12);
-                        const dy = random.between(-5, 5);
+                    for (let i = 0; i < 5; i++) {
 
-                        g.lineStyle(1, 0x405d30, 0.45);
+                        const dx = random.between(-10, 10);
+                        const dy = random.between(-8, 8);
+
+                        g.lineStyle(1, 0x405d30, 0.5);
 
                         g.lineBetween(
                             p.x + dx,
@@ -76,22 +79,18 @@ export default class Terrain {
         }
 
         const trees = [
-            [0, 0], [1, 0], [3, 0],
-            [0, 12], [0, 13], [3, 13],
-            [12, 1], [13, 3], [13, 12]
+            [2, 0],
+            [4, 0],
+            [8, 0],
+            [11, 0],
+            [2, 13],
+            [5, 13],
+            [9, 13],
+            [12, 13]
         ];
 
         trees.forEach(([x, y]) => {
             this.createTree(x, y);
-        });
-
-        const rocks = [
-            [2, 1], [4, 12],
-            [8, 0], [12, 11]
-        ];
-
-        rocks.forEach(([x, y]) => {
-            this.createRock(x, y);
         });
     }
 
@@ -100,55 +99,30 @@ export default class Terrain {
         const p = toIso(x, y);
 
         const tree = this.scene.add.container(
-            p.x, p.y
+            p.x,
+            p.y
         );
 
-        const shadow = this.scene.add.ellipse(
-            4, 2, 32, 14, 0x000000, 0.2
-        );
+        const g = this.scene.add.graphics();
 
-        const trunk = this.scene.add.rectangle(
-            0, -13, 7, 26, 0x62452e
-        );
+        g.fillStyle(0x000000, 0.2);
+        g.fillEllipse(5, 3, 34, 13);
 
-        const leaves1 = this.scene.add.circle(
-            -9, -30, 15, 0x355b35
-        );
+        g.fillStyle(0x62452e);
+        g.fillRect(-4, -28, 8, 28);
 
-        const leaves2 = this.scene.add.circle(
-            9, -30, 15, 0x426d3d
-        );
+        g.fillStyle(0x355b35);
+        g.fillCircle(-10, -32, 15);
 
-        const leaves3 = this.scene.add.circle(
-            0, -43, 18, 0x547f45
-        );
+        g.fillStyle(0x426d3d);
+        g.fillCircle(10, -34, 15);
 
-        tree.add([
-            shadow,
-            trunk,
-            leaves1,
-            leaves2,
-            leaves3
-        ]);
+        g.fillStyle(0x547f45);
+        g.fillCircle(0, -47, 19);
 
+        tree.add(g);
+
+        tree.setScale(p.scale);
         tree.setDepth(p.y);
-    }
-
-    createRock(x, y) {
-
-        const p = toIso(x, y);
-
-        const rock = this.scene.add.graphics();
-
-        rock.fillStyle(0x000000, 0.15);
-        rock.fillEllipse(p.x, p.y + 2, 22, 10);
-
-        rock.fillStyle(0x777b70);
-        rock.fillEllipse(p.x, p.y - 3, 19, 13);
-
-        rock.fillStyle(0xa3a79b);
-        rock.fillEllipse(p.x - 3, p.y - 7, 12, 7);
-
-        rock.setDepth(p.y);
     }
 }
